@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>get_iplayer Web – sign in</title>
+<meta name="theme-color" content="#14110f">
+<style>
+:root{--bg:#14110f;--panel:#1d1916;--line:#352e28;--text:#f3ece4;--muted:#a89c90;--accent:#f5a524;--ink:#1b1206;--bad:#ef6a5b}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font:15px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+body{display:grid;place-items:center;padding:20px}
+form{width:min(360px,100%);background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:28px}
+.logo{width:44px;height:44px;border-radius:12px;background:var(--accent);display:grid;place-items:center;margin-bottom:16px}
+h1{font-size:20px;margin:0 0 4px}
+p{color:var(--muted);margin:0 0 20px;font-size:14px}
+input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:11px;padding:12px 14px;color:inherit;font:inherit;outline:none}
+input:focus{border-color:var(--accent)}
+button{width:100%;margin-top:12px;border:0;border-radius:11px;padding:12px;background:var(--accent);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+.err{color:var(--bad);font-size:13px;min-height:20px;margin-top:10px}
+</style>
+</head>
+<body>
+<form id="f">
+  <div class="logo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1b1206" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M8 2.5 12 6l4-3.5"/><circle cx="12" cy="12.5" r="2.2" fill="#1b1206"/></svg></div>
+  <h1>get_iplayer Web</h1>
+  <p>Enter the password to continue.</p>
+  <input type="password" id="pw" autocomplete="current-password" autofocus aria-label="Password" placeholder="Password">
+  <button>Sign in</button>
+  <div class="err" id="err"></div>
+</form>
+<script>
+document.getElementById('f').addEventListener('submit', async e => {
+  e.preventDefault();
+  const err = document.getElementById('err'); err.textContent = '';
+  const r = await fetch('/api/login', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({password:document.getElementById('pw').value})});
+  if (r.ok) location.reload(); else { err.textContent = 'That password is not right.'; document.getElementById('pw').select(); }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>get_iplayer Web</title>
+<meta name="theme-color" content="#14110f">
+<link rel="icon" type="image/png" href="data:image/png;base64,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">
+<style>
+:root{
+  --bg:#14110f; --panel:#1d1916; --panel2:#26211d; --line:#352e28; --text:#f3ece4; --muted:#a89c90; --dim:#776c62;
+  --accent:#f5a524; --accent-ink:#1b1206; --ok:#5cc58a; --bad:#ef6a5b; --radius:14px;
+  --font: "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 var(--font);-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+a{color:var(--accent)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+
+header{position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 82%,transparent);padding:18px 0 10px}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.logo{width:34px;height:34px;border-radius:10px;background:var(--accent);display:grid;place-items:center;flex:none}
+.logo svg{width:18px;height:18px}
+.brand h1{font-size:19px;font-weight:650;margin:0;letter-spacing:-.01em}
+.brand .sub{color:var(--dim);font-size:13px;margin-left:auto;text-align:right}
+.brand .sub button{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;padding:0}
+.gear{background:var(--panel);border:1px solid var(--line);border-radius:10px;width:36px;height:36px;display:grid;place-items:center;cursor:pointer;flex:none}
+.gear:hover{border-color:var(--muted)}
+
+.searchbar{display:flex;gap:10px}
+.field{flex:1;display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:0 16px;transition:border-color .15s}
+.field:focus-within{border-color:var(--accent)}
+.field svg{flex:none;opacity:.6}
+.field input{flex:1;border:0;background:none;outline:none;padding:14px 0;font-size:16px;min-width:0}
+.btn{border:1px solid var(--line);background:var(--panel2);border-radius:11px;padding:10px 16px;cursor:pointer;white-space:nowrap;font-weight:550;transition:background .15s,border-color .15s}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn.small{padding:6px 11px;font-size:13px;border-radius:9px}
+.btn.ghost{background:none}
+.btn:disabled{opacity:.55;cursor:default}
+.btn.done{background:transparent;border-color:var(--ok);color:var(--ok)}
+
+nav.tabs{display:flex;gap:4px;margin-top:14px;border-bottom:1px solid var(--line)}
+nav.tabs button{background:none;border:0;padding:10px 14px;cursor:pointer;color:var(--muted);font-weight:550;border-bottom:2px solid transparent;margin-bottom:-1px}
+nav.tabs button.on{color:var(--text);border-color:var(--accent)}
+.badge{display:inline-block;min-width:20px;padding:0 6px;margin-left:6px;border-radius:10px;background:var(--accent);color:var(--accent-ink);font-size:12px;line-height:20px;text-align:center}
+
+main{padding:18px 0 60px}
+.view{display:none}.view.on{display:block}
+.empty{color:var(--muted);text-align:center;padding:60px 20px}
+.empty strong{display:block;color:var(--text);font-size:17px;margin-bottom:6px}
+.note{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;color:var(--muted);margin-bottom:16px;display:flex;gap:12px;align-items:center}
+.spin{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--accent);animation:sp 0.8s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+.group{margin-bottom:28px}
+.ghead{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.ghead h2{font-size:18px;margin:0;font-weight:650;letter-spacing:-.01em}
+.ghead .count{color:var(--dim);font-size:13px}
+.ghead .btn{margin-left:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column}
+.thumb{aspect-ratio:16/9;background:var(--panel2) center/cover no-repeat;position:relative}
+.thumb .left{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.72);border-radius:6px;padding:2px 7px;font-size:12px}
+.thumb .left.soon{background:var(--bad);color:#fff}
+.cbody{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px;flex:1}
+.ep{font-weight:600;line-height:1.3}
+.meta{color:var(--dim);font-size:13px}
+.desc{color:var(--muted);font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cbody .btn{margin-top:auto;align-self:flex-start}
+.cbody .row{display:flex;gap:8px;align-items:center;margin-top:auto}
+
+.list{display:flex;flex-direction:column;gap:10px}
+.item{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;display:flex;gap:14px;align-items:center}
+.item .tn{width:104px;aspect-ratio:16/9;border-radius:8px;background:var(--panel2) center/cover;flex:none}
+.item .tn.icon{display:grid;place-items:center;color:var(--accent)}
+.item .info{flex:1;min-width:0}
+.item .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .s{font-size:13px;color:var(--muted)}
+.item .s.ok{color:var(--ok)}.item .s.bad{color:var(--bad)}
+.bar{height:6px;border-radius:4px;background:var(--panel2);overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:4px;transition:width .6s}
+.bar.indet i{width:35%!important;animation:ind 1.3s ease-in-out infinite}
+@keyframes ind{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}
+.item .acts{display:flex;gap:6px;flex:none}
+.toolbar{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+.toolbar .info{color:var(--muted);font-size:13px;margin-right:auto}
+h3.sect{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:22px 0 10px;font-weight:600}
+
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:18px;padding:22px;width:min(520px,92vw)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog h2{margin:0 0 6px;font-size:18px}
+dialog p{color:var(--muted);margin:0 0 16px;font-size:14px}
+dialog label{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}
+dialog input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;outline:none}
+dialog input:focus{border-color:var(--accent)}
+.pick{display:flex;gap:8px}.pick input{flex:1}
+.hint{font-size:13px!important;margin:8px 0 0!important;color:var(--dim)!important}
+.browser{margin-top:10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);overflow:hidden}
+.bhead{display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}
+.bhead span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:rtl;text-align:left}
+.blist{max-height:220px;overflow:auto;padding:4px}
+.blist button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:8px 10px;border-radius:8px;cursor:pointer}
+.blist button:hover{background:var(--panel2)}
+.blist .none{padding:12px;color:var(--dim);font-size:13px}
+.bfoot{padding:8px 10px;border-top:1px solid var(--line);display:flex;justify-content:flex-end}
+dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+
+.ghead .acts{margin-left:auto;display:flex;gap:8px}.ghead .acts .btn{margin-left:0}
+.section-title{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:6px 0 14px;font-weight:600;display:flex;gap:10px;align-items:center}
+.pcard .cbody .row{flex-wrap:wrap}
+dialog.big{width:min(860px,94vw);max-height:88vh;padding:0;display:flex;flex-direction:column}
+dialog.big:not([open]){display:none}
+.dhead{display:flex;gap:16px;padding:20px 22px 16px;border-bottom:1px solid var(--line);align-items:flex-start}
+.dhead .img{width:170px;aspect-ratio:16/9;border-radius:10px;background:var(--panel2) center/cover;flex:none}
+.dhead h2{margin:0 0 4px}.dhead p{margin:0 0 12px}
+.dhead .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-start;margin:0}
+.dbody{overflow:auto;padding:6px 22px 22px}
+.sgroup{margin-top:16px}
+.shead{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel)}
+.shead b{font-size:15px}.shead span{color:var(--dim);font-size:13px}.shead .btn{margin-left:auto}
+.erow{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+.erow:last-child{border-bottom:0}
+.erow .t{flex:1;min-width:0}.erow .t div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.erow .t small{color:var(--dim)}
+.x{position:absolute;right:14px;top:12px;background:none;border:0;color:var(--muted);font-size:22px;cursor:pointer}
+@media (max-width:640px){.dhead{flex-direction:column}.dhead .img{width:100%}}
+.ov{display:grid;grid-template-columns:auto 1fr;gap:26px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px 24px;margin-bottom:18px}
+.ring{position:relative;width:148px;height:148px}
+.ring svg{transform:rotate(-90deg)}
+.ring .c{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.ring .c b{font-size:30px;font-weight:700;letter-spacing:-.02em;display:block;line-height:1}
+.ring .c small{color:var(--muted);font-size:12px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:12px}
+.stat{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.stat b{display:block;font-size:20px;letter-spacing:-.01em}
+.stat small{color:var(--muted);font-size:12px;display:flex;align-items:center;gap:6px}
+.dot{width:9px;height:9px;border-radius:3px;display:inline-block}
+.tiles{grid-column:1/-1}
+.tgroup{margin-top:10px}
+.tgroup .tn2{font-size:12px;color:var(--muted);margin-bottom:6px}
+.tgrid{display:flex;flex-wrap:wrap;gap:4px}
+.tile{width:18px;height:18px;border-radius:4px;background:var(--panel2);border:1px solid var(--line);position:relative;overflow:hidden;cursor:default}
+.tile.done{background:var(--ok);border-color:var(--ok)}
+.tile.failed{background:var(--bad);border-color:var(--bad)}
+.tile.running{border-color:var(--accent);box-shadow:0 0 0 2px rgba(245,165,36,.25)}
+.tile.running i{position:absolute;left:0;right:0;bottom:0;background:var(--accent);transition:height .6s}
+.tile.running::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.25),transparent);animation:sh 1.4s infinite}
+@keyframes sh{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+.now2{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-bottom:6px}
+.ncard{background:var(--panel);border:1px solid var(--accent);border-radius:14px;overflow:hidden;display:flex}
+.ncard .img{width:120px;flex:none;background:var(--panel2) center/cover}
+.ncard .b{padding:12px 14px;flex:1;min-width:0}
+.ncard .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ncard .pct{font-size:26px;font-weight:700;letter-spacing:-.02em;margin-top:4px}
+.ncard .s{font-size:12px;color:var(--muted)}
+.ncard .bar{height:8px}
+.compact .item{padding:8px 12px}.compact .item .tn{width:64px}
+@media (max-width:640px){.ov{grid-template-columns:1fr;justify-items:center;padding:18px}.ring{width:128px;height:128px}.stats{width:100%;grid-template-columns:repeat(3,1fr);gap:8px}.stat{padding:8px 10px}.stat b{font-size:17px}.tiles{width:100%}}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:8;background:rgba(29,25,22,.97);border-top:1px solid var(--line);backdrop-filter:blur(8px);transform:translateY(100%);transition:transform .25s}
+.dock.on{transform:none}
+.dock .wrap{display:flex;align-items:center;gap:16px;padding-top:10px;padding-bottom:10px}
+.dock .sum{flex:none;display:flex;flex-direction:column;gap:6px;width:190px}
+.dock .sum b{font-size:14px}.dock .sum .bar{margin:0}
+.dock .now{flex:1;min-width:0;display:flex;gap:18px;overflow:hidden}
+.dock .now .one{min-width:0;flex:1;max-width:340px}
+.dock .now .one div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+.dock .now .one small{color:var(--dim);font-size:12px}
+.dock .now .bar{height:4px;margin-top:5px}
+body.docked main{padding-bottom:110px}
+body.docked .toast{bottom:84px}
+@media (max-width:640px){.dock .now .one+.one{display:none}.dock .sum{width:120px}}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:550;opacity:0;transition:all .25s;pointer-events:none;max-width:90vw;z-index:10}
+.toast.on{opacity:1;transform:translateX(-50%)}
+.toast.bad{background:var(--bad);color:#fff}
+
+@media (max-width:640px){
+  .wrap{padding:0 14px}
+  .brand .sub{display:none}
+  .searchbar{flex-direction:column}
+  .item .tn{width:72px}
+  .grid{grid-template-columns:1fr 1fr;gap:10px}
+  .desc{display:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="brand">
+      <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#1b1206" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M8 2.5 12 6l4-3.5"/><circle cx="12" cy="12.5" r="2.2" fill="#1b1206"/></svg></div>
+      <h1>get_iplayer Web</h1>
+      <div class="sub" id="cacheInfo"></div>
+      <button class="gear" id="gear" title="Settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    </div>
+    <form class="searchbar" id="searchForm" autocomplete="off">
+      <label class="field">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" placeholder="Search programmes, or paste an iPlayer link" aria-label="Search programmes or paste an iPlayer link">
+      </label>
+      <button class="btn primary" id="goBtn">Search</button>
+    </form>
+    <nav class="tabs" id="tabs">
+      <button data-v="find" class="on">Find</button>
+      <button data-v="downloads">Downloads<span class="badge" id="dlBadge" hidden>0</span></button>
+      <button data-v="series">Series</button>
+      <button data-v="saved">Saved</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="view on" id="v-find">
+    <div id="results"><div class="empty"><strong>What do you want to watch?</strong>Search for a programme, then download single episodes or follow a whole series.<br>You can also paste a link copied from the iPlayer website.</div></div>
+  </section>
+
+  <section class="view" id="v-downloads">
+    <div class="toolbar">
+      <div class="info" id="pvrInfo"></div>
+      <button class="btn small" id="retryAllBtn" hidden>Retry all failed</button>
+      <button class="btn small" id="clearBtn">Clear finished</button>
+    </div>
+    <div id="overview"></div>
+    <div class="list" id="jobs"></div>
+  </section>
+
+  <section class="view" id="v-series">
+    <div class="toolbar">
+      <div class="info">New episodes of these programmes are downloaded automatically.</div>
+      <button class="btn small" id="checkNow">Check for new episodes now</button>
+    </div>
+    <div class="list" id="seriesList"></div>
+  </section>
+
+  <section class="view" id="v-saved">
+    <div class="toolbar"><div class="info" id="savedInfo"></div></div>
+    <div class="list" id="savedList"></div>
+  </section>
+</main>
+
+<dialog id="settings">
+  <form method="dialog" id="setForm">
+    <h2>Settings</h2>
+    <label for="outDir">Save recordings to</label>
+    <div class="pick"><input id="outDir" spellcheck="false" placeholder="D:\Media Downloads"><button type="button" class="btn small" id="browseBtn">Browse…</button></div>
+    <div class="browser" id="browser" hidden>
+      <div class="bhead"><button type="button" class="btn small ghost" id="upBtn" title="Up one level">↑ Up</button><span id="bPath"></span></div>
+      <div class="blist" id="bList"></div>
+      <div class="bfoot"><button type="button" class="btn small primary" id="useBtn">Use this folder</button></div>
+    </div>
+    <p class="hint">Each programme gets its own folder inside this one. Make sure your Jellyfin TV library points at the same folder. A folder that doesn't exist yet will be created.</p>
+    <p style="margin:18px 0 4px">Optional: connect Jellyfin so new recordings appear straight away. Create an API key in Jellyfin under Dashboard &rarr; API Keys.</p>
+    <label for="jfUrl">Jellyfin address</label>
+    <input id="jfUrl" placeholder="http://localhost:8096">
+    <label for="jfKey">Jellyfin API key</label>
+    <input id="jfKey" placeholder="Leave blank to keep the current key">
+    <p style="margin:18px 0 4px">Password <span id="pwState" style="color:var(--dim)"></span></p>
+    <label for="newPw">Set a new password (optional — recommended if other people use your network)</label>
+    <input id="newPw" type="password" autocomplete="new-password" placeholder="Leave blank to keep things as they are">
+    <div id="pwExtra" style="display:flex;gap:10px;margin-top:10px" hidden>
+      <button type="button" class="btn small" id="clearPw">Remove password</button>
+      <button type="button" class="btn small ghost" id="logoutBtn">Sign out on this device</button>
+    </div>
+    <p class="hint" id="verLine"></p>
+    <div class="row">
+      <button class="btn ghost" value="cancel" formnovalidate>Close</button>
+      <button class="btn primary" id="saveSet" value="save">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="big" id="progDlg">
+  <button class="x" id="progClose" aria-label="Close">×</button>
+  <div class="dhead"><div class="img" id="pImg"></div><div style="flex:1;min-width:0"><h2 id="pTitle"></h2><p id="pSyn"></p><div class="row" id="pActs"></div></div></div>
+  <div class="dbody" id="pBody"></div>
+</dialog>
+
+<div class="dock" id="dock"><div class="wrap">
+  <div class="sum"><b id="dockSum"></b><div class="bar"><i id="dockBar" style="width:0%"></i></div></div>
+  <div class="now" id="dockNow"></div>
+  <button class="btn small" id="dockOpen">View queue</button>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let status = null, lastResults = null, lastCatalog = null, building = false, series = [], view = 'find';
+
+async function api(path, body){
+  const opt = body === undefined ? {} : {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)};
+  const r = await fetch(path, opt);
+  let j = {}; try { j = await r.json(); } catch {}
+  if (r.status === 401 && j.login) { location.reload(); throw new Error('Please sign in'); }
+  if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+  return j;
+}
+function toast(msg, bad){ const t=$('#toast'); t.textContent=msg; t.className='toast on'+(bad?' bad':''); clearTimeout(toast.h); toast.h=setTimeout(()=>t.className='toast',2800); }
+function ago(iso){ if(!iso) return ''; const m=Math.round((Date.now()-new Date(iso))/60000); if(m<1) return 'just now'; if(m<60) return m+' min ago'; const h=Math.round(m/60); if(h<36) return h+' h ago'; return Math.round(h/24)+' days ago'; }
+function until(iso){ if(!iso) return ''; const m=Math.round((new Date(iso)-Date.now())/60000); if(m<=1) return 'any moment'; if(m<60) return 'in '+m+' min'; return 'in '+Math.round(m/60)+' h'; }
+function bigThumb(u){ return (u||'').replace(/\/\d+x\d+\//,'/464x261/'); }
+
+// ---------- tabs
+function show(v){ view=v; document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v)); document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v)); if(v==='series') loadSeries(); if(v==='saved') loadSaved(); if(v==='downloads') renderJobs(); }
+$('#tabs').addEventListener('click', e=>{ const b=e.target.closest('button'); if(b) show(b.dataset.v); });
+
+// ---------- search / link
+$('#searchForm').addEventListener('submit', async e=>{
+  e.preventDefault();
+  const q = $('#q').value.trim(); if(!q) return;
+  if (/^https?:\/\//i.test(q)) {
+    try { await api('/api/download',{url:q}); $('#q').value=''; toast('Added to downloads'); show('downloads'); poll(); }
+    catch(err){ toast(err.message,true); }
+    return;
+  }
+  show('find');
+  $('#results').innerHTML = '<div class="note"><div class="spin"></div>Searching…</div>';
+  lastCatalog = null; lastResults = null; building = false;
+  const qe = encodeURIComponent(q);
+  const a = api('/api/search?q='+qe).then(r=>{ building=!!r.building; lastResults=r.results||[]; }).catch(err=>{ lastResults=[]; });
+  const b = api('/api/catalog?q='+qe).then(r=>{ lastCatalog=r; }).catch(()=>{ lastCatalog={programmes:[],episodes:[],error:'Could not reach the iPlayer website'}; });
+  await loadSeries(true);
+  await Promise.race([a, b]); renderResults(true);
+  await Promise.all([a, b]); renderResults();
+  if (building) poll();
+});
+
+function jobFor(pid){ return (status?.jobs||[]).find(j=>j.progPid===pid && j.status!=='failed'); }
+function followed(name){ return series.some(s=>s.label.toLowerCase()===name.toLowerCase()); }
+
+function renderResults(partial){
+  const res = lastResults||[], cat = lastCatalog;
+  let html='';
+  if (building) html += '<div class="note"><div class="spin"></div>Fetching the list of recent programmes for the first time. This takes a few minutes — results from the full iPlayer catalogue are shown below meanwhile.</div>';
+  // recently broadcast (get_iplayer index)
+  const groups = new Map();
+  for(const p of res){ if(!groups.has(p.name)) groups.set(p.name,[]); groups.get(p.name).push(p); }
+  if (groups.size) html += '<div class="section-title">Recently on TV</div>';
+  for(const [name,eps] of groups){
+    eps.sort((a,b)=>(a.series-b.series)||(a.ep-b.ep)||a.episode.localeCompare(b.episode));
+    const f = followed(name);
+    const todo = eps.filter(p=>!jobFor(p.pid)).length;
+    html += `<div class="group"><div class="ghead"><h2>${esc(name)}</h2><span class="count">${eps.length} episode${eps.length>1?'s':''}</span>
+      <div class="acts">${eps.length>1?`<button class="btn small" data-allrecent="${esc(name)}" ${todo?'':'disabled'}>${todo?'Download all '+todo:'✓ All queued'}</button>`:''}
+      <button class="btn small ${f?'done':''}" data-follow="${esc(name)}" ${f?'disabled':''}>${f?'✓ Following':'Follow series'}</button></div></div><div class="grid">`;
+    for(const p of eps){
+      const left = p.daysLeft==null?'':(p.daysLeft<=0?'Last day':p.daysLeft+' day'+(p.daysLeft===1?'':'s')+' left');
+      html += `<div class="card"><div class="thumb" style="background-image:url('${esc(bigThumb(p.thumb))}')">${left?`<span class="left ${p.daysLeft!=null&&p.daysLeft<3?'soon':''}">${left}</span>`:''}</div>
+        <div class="cbody"><div class="ep">${esc(p.episode||name)}</div>
+        <div class="meta">${esc(p.channel)}${p.minutes?' · '+p.minutes+' min':''}</div>
+        <div class="desc">${esc(p.desc)}</div>
+        <div class="row">${dlButton(p)}</div></div></div>`;
+    }
+    html+='</div></div>';
+  }
+  // whole iPlayer catalogue (box sets, older series)
+  if (cat && ((cat.programmes||[]).length || (cat.episodes||[]).length)) {
+    const recentNames = new Set([...groups.keys()].map(n=>n.toLowerCase()));
+    const progs = (cat.programmes||[]).filter(p=>!recentNames.has(p.title.toLowerCase()) || true);
+    html += `<div class="section-title" style="margin-top:${groups.size?'26px':'6px'}">${groups.size?'More on iPlayer, including box sets':'On iPlayer'}</div><div class="grid">`;
+    for (const p of progs) {
+      html += `<div class="card pcard"><div class="thumb" style="background-image:url('${esc(p.image)}')"></div><div class="cbody">
+        <div class="ep">${esc(p.title)}</div><div class="desc">${esc(p.synopsis||'')}</div>
+        <div class="row"><button class="btn small primary" data-open="${esc(p.pid)}" data-t="${esc(p.title)}" data-s="${esc(p.synopsis||'')}" data-i="${esc(p.image)}">Episodes</button>
+        <button class="btn small" data-brandall="${esc(p.pid)}" data-t="${esc(p.title)}" data-i="${esc(p.image)}">Download all</button></div></div></div>`;
+    }
+    for (const p of (cat.episodes||[])) {
+      html += `<div class="card"><div class="thumb" style="background-image:url('${esc(p.image)}')"></div><div class="cbody">
+        <div class="ep">${esc(p.title)}</div><div class="meta">${esc(p.subtitle||'')}</div><div class="desc">${esc(p.synopsis||'')}</div>
+        <div class="row">${dlButton({pid:p.pid,name:p.title,episode:'',thumb:p.image})}</div></div></div>`;
+    }
+    html += '</div>';
+  } else if (cat && cat.error && !groups.size) {
+    html += `<div class="note">${esc(cat.error)} — only recently broadcast programmes can be searched right now.</div>`;
+  }
+  if (!html) {
+    html = (partial || !cat) ? '<div class="note"><div class="spin"></div>Searching iPlayer…</div>'
+      : '<div class="empty"><strong>Nothing found</strong>Try fewer or different words. You can also paste a link to the programme from the iPlayer website.</div>';
+  } else if (partial && !cat) html += '<div class="note"><div class="spin"></div>Also searching the full iPlayer catalogue…</div>';
+  $('#results').innerHTML=html;
+}
+function dlButton(p){
+  const j = jobFor(p.pid);
+  const data = `data-pid="${esc(p.pid)}" data-title="${esc(p.name+' – '+(p.episode||''))}" data-thumb="${esc(bigThumb(p.thumb))}"`;
+  if(!j) return `<button class="btn small primary" ${data}>Download</button>`;
+  if(j.status==='done') return `<button class="btn small done" disabled>✓ ${j.message==='Saved'?'Saved':'Got it'}</button>`;
+  if(j.status==='running') return `<button class="btn small" disabled>${Math.round(j.percent)}%</button>`;
+  return `<button class="btn small" disabled>Queued</button>`;
+}
+$('#results').addEventListener('click', async e=>{
+  const d = e.target.closest('[data-pid]');
+  if(d){ d.disabled=true; d.textContent='Queued';
+    try{ await api('/api/download',{pid:d.dataset.pid,title:d.dataset.title,thumb:d.dataset.thumb}); toast('Added to downloads'); poll(); }
+    catch(err){ toast(err.message,true); d.disabled=false; d.textContent='Download'; } return; }
+  const ar = e.target.closest('[data-allrecent]');
+  if(ar){ const eps=(lastResults||[]).filter(p=>p.name===ar.dataset.allrecent && !jobFor(p.pid));
+    await queueMany(eps.map(p=>({pid:p.pid,title:p.name+' – '+(p.episode||''),thumb:bigThumb(p.thumb)}))); return; }
+  const op = e.target.closest('[data-open]');
+  if(op){ openProgramme(op.dataset.open, op.dataset.t, op.dataset.s, op.dataset.i); return; }
+  const ba = e.target.closest('[data-brandall]');
+  if(ba){ openProgramme(ba.dataset.brandall, ba.dataset.t, '', ba.dataset.i, true); return; }
+  const f = e.target.closest('[data-follow]');
+  if(f){ f.disabled=true; f.textContent='Adding…';
+    try{ await api('/api/series',{name:f.dataset.follow}); toast('Following '+f.dataset.follow+' — available episodes will download now'); await loadSeries(true); renderResults(); poll(); }
+    catch(err){ toast(err.message,true); f.disabled=false; f.textContent='Follow series'; } }
+});
+
+// ---------- status / downloads
+const kindIcon = {pvr:'↻', refresh:'⟳', link:'⇣', series:'⇣'};
+function renderJobs(){
+  if(!status) return;
+  const jobs = status.jobs||[];
+  const active = jobs.filter(j=>j.status==='running'||j.status==='queued');
+  const b=$('#dlBadge'); const n=active.filter(j=>j.kind!=='refresh'&&j.kind!=='pvr').length; b.hidden=!n; b.textContent=n;
+  renderDock(jobs);
+  $('#retryAllBtn').hidden = !jobs.some(j=>j.status==='failed'&&j.kind!=='pvr'&&j.kind!=='refresh');
+  $('#pvrInfo').textContent = 'Series last checked '+(status.lastPvr?ago(status.lastPvr):'never')+(status.nextPvr?' · next check '+until(status.nextPvr):'');
+  if(view!=='downloads') return;
+  renderOverview(jobs);
+  if(!jobs.length){ $('#jobs').innerHTML='<div class="empty"><strong>No downloads yet</strong>Find a programme and press Download.</div>'; return; }
+  const row = j => {
+    const run=j.status==='running', q=j.status==='queued', bad=j.status==='failed', ok=j.status==='done';
+    const sys = j.kind==='pvr'||j.kind==='refresh';
+    let s = run ? (j.detail || (sys?'Working…':'Starting…')) : q ? 'Waiting' : (j.message||j.status);
+    if(!run && !q && j.finished) s += ' · '+ago(j.finished);
+    const tn = j.thumb ? `<div class="tn" style="background-image:url('${esc(j.thumb)}')"></div>` : `<div class="tn icon" style="font-size:22px">${kindIcon[j.kind]||'⇣'}</div>`;
+    return `<div class="item">${tn}<div class="info"><div class="t">${esc(j.title)}</div><div class="s ${ok?'ok':''} ${bad?'bad':''}">${esc(s)}</div></div>
+      <div class="acts">${run||q?`<button class="btn small ghost" data-cancel="${j.id}">${q?'Remove':'Cancel'}</button>`:''}${bad&&!sys?`<button class="btn small" data-retry="${j.id}">${j.message==='Cancelled'?'Restart':'Retry'}</button>`:''}</div></div>`;
+  };
+  const running = jobs.filter(j=>j.status==='running'), waiting = jobs.filter(j=>j.status==='queued').sort((a,b)=>a.created.localeCompare(b.created)), fin = jobs.filter(j=>j.status!=='running'&&j.status!=='queued');
+  let h='';
+  if(running.length){
+    h+='<h3 class="sect" style="margin-top:4px">Downloading now</h3><div class="now2">'+running.map(j=>{
+      const sys=j.kind==='pvr'||j.kind==='refresh';
+      return `<div class="ncard"><div class="img" style="${j.thumb?`background-image:url('${esc(j.thumb)}')`:''}">${j.thumb?'':`<div style="height:100%;display:grid;place-items:center;font-size:30px;color:var(--accent)">${kindIcon[j.kind]||'⇣'}</div>`}</div><div class="b">
+        <div class="t">${esc(j.title)}</div>
+        <div class="pct">${sys?'…':Math.round(j.percent)+'%'}</div>
+        <div class="bar ${sys||!j.percent?'indet':''}"><i style="width:${Math.max(2,j.percent||0)}%"></i></div>
+        <div class="s" style="margin-top:6px;display:flex;justify-content:space-between;gap:8px"><span>${esc(j.detail||(sys?'Working…':'Starting…'))}</span><button class="btn small ghost" style="padding:2px 8px" data-cancel="${j.id}">Cancel</button></div>
+      </div></div>`;}).join('')+'</div>';
+  }
+  if(waiting.length) h+=`<h3 class="sect">Up next · ${waiting.length}</h3><div class="list compact">${waiting.slice(0,12).map(row).join('')}${waiting.length>12?`<div class="item"><div class="info"><div class="s">…and ${waiting.length-12} more waiting</div></div></div>`:''}</div>`;
+  if(fin.length) h+=`<h3 class="sect">Finished</h3><div class="list compact">${fin.map(row).join('')}</div>`;
+  $('#jobs').innerHTML=h;
+}
+
+function fmtDur(sec){ if(!isFinite(sec)||sec<=0) return '—'; const h=Math.floor(sec/3600), m=Math.round((sec%3600)/60); return h? h+'h '+m+'m' : (m<1?'<1m':m+'m'); }
+function renderOverview(jobs){
+  const dl = jobs.filter(j=>j.kind!=='refresh');
+  const active = dl.filter(j=>j.status==='running'||j.status==='queued');
+  // the current batch: everything still to do, plus what finished since the oldest of those was added
+  let batch;
+  if(active.length){ const start=active.map(j=>j.created).sort()[0]; batch = dl.filter(j=>j.status==='running'||j.status==='queued'||(j.finished&&j.finished>=start)); }
+  else batch = dl.filter(j=>j.finished && (Date.now()-new Date(j.finished))<6*3600e3);
+  if(!batch.length){ $('#overview').innerHTML=''; return; }
+  const done=batch.filter(j=>j.status==='done').length, failed=batch.filter(j=>j.status==='failed').length;
+  const run=batch.filter(j=>j.status==='running'), wait=batch.filter(j=>j.status==='queued').length;
+  const frac=(done+failed+run.reduce((a,j)=>a+(j.kind==='pvr'?0:(j.percent||0)/100),0))/batch.length;
+  // speed: sum of running transfer rates (Mb/s)
+  const speed = run.reduce((a,j)=>{ const m=/([\d.]+)\s*Mb\/s/.exec(j.detail||''); return a+(m?+m[1]:0); },0);
+  // ETA: average time per finished episode in this batch, spread over parallel slots
+  const durs = batch.filter(j=>j.status==='done'&&j.started&&j.finished).map(j=>(new Date(j.finished)-new Date(j.started))/1000);
+  let eta = NaN;
+  if(durs.length){ const avg=durs.reduce((a,b)=>a+b,0)/durs.length; const slots=Math.max(1,Math.min(2,run.length||1)); eta = (wait*avg + run.reduce((a,j)=>a+avg*(1-(j.percent||0)/100),0))/slots; }
+  else { const etas = run.map(j=>{ const m=/(\d+):(\d+):(\d+) left/.exec(j.detail||''); return m? (+m[1])*3600+(+m[2])*60+(+m[3]) : NaN; }).filter(isFinite); if(etas.length){ const per=Math.max(...etas)/(1-Math.min(...run.map(j=>j.percent||0))/100||1); eta = Math.max(...etas) + wait*per/Math.max(1,run.length); } }
+  const R=62, C=2*Math.PI*R, off=C*(1-frac);
+  const g = new Map(); for(const j of batch){ const k=(j.title||'').split(' – ')[0]; if(!g.has(k)) g.set(k,[]); g.get(k).push(j); }
+  const tiles = [...g].map(([k,js])=>`<div class="tgroup"><div class="tn2">${esc(k)} · ${js.filter(j=>j.status==='done').length}/${js.length}</div><div class="tgrid">${
+    js.sort((a,b)=>a.created.localeCompare(b.created)).map(j=>`<div class="tile ${j.status==='queued'?'':j.status}" title="${esc(j.title)} — ${j.status==='running'?Math.round(j.percent)+'%':j.status==='queued'?'waiting':esc(j.message||j.status)}">${j.status==='running'?`<i style="height:${Math.max(6,j.percent||0)}%"></i>`:''}</div>`).join('')}</div></div>`).join('');
+  $('#overview').innerHTML = `<div class="ov">
+    <div class="ring"><svg width="100%" height="100%" viewBox="0 0 148 148"><circle cx="74" cy="74" r="${R}" fill="none" stroke="var(--panel2)" stroke-width="12"/>
+      <circle cx="74" cy="74" r="${R}" fill="none" stroke="var(--accent)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${off}" style="transition:stroke-dashoffset .6s"/></svg>
+      <div class="c"><div><b>${Math.floor(frac*100)}%</b><small>${done} of ${batch.length} done</small></div></div></div>
+    <div class="stats">
+      <div class="stat"><b>${run.length}</b><small><span class="dot" style="background:var(--accent)"></span>Downloading</small></div>
+      <div class="stat"><b>${wait}</b><small><span class="dot" style="background:var(--panel2);border:1px solid var(--line)"></span>Waiting</small></div>
+      <div class="stat"><b>${done}</b><small><span class="dot" style="background:var(--ok)"></span>Done</small></div>
+      <div class="stat"><b>${failed}</b><small><span class="dot" style="background:var(--bad)"></span>Failed</small></div>
+      <div class="stat"><b>${speed?speed.toFixed(1):'—'}</b><small>Mb/s now</small></div>
+      <div class="stat"><b>${active.length?fmtDur(eta):'Done'}</b><small>${active.length?'Time left (approx.)':'Queue finished'}</small></div>
+    </div>
+    <div class="tiles">${tiles}</div></div>`;
+}
+$('#jobs').addEventListener('click', async e=>{
+  const c=e.target.closest('[data-cancel]'); if(c){ await api('/api/cancel',{id:c.dataset.cancel}); poll(); return; }
+  const r=e.target.closest('[data-retry]'); if(r){ await api('/api/retry',{id:r.dataset.retry}); poll(); }
+});
+$('#retryAllBtn').onclick = async ()=>{ const r=await api('/api/retry-failed',{}); toast(r.queued+' download'+(r.queued===1?'':'s')+' back in the queue'); poll(); };
+$('#clearBtn').onclick = async ()=>{ await api('/api/clear',{}); poll(); };
+
+// ---------- download bar (visible on every tab)
+function renderDock(jobs){
+  const dl = jobs.filter(j=>j.kind!=='refresh');
+  const active = dl.filter(j=>j.status==='running'||j.status==='queued');
+  const dock=$('#dock');
+  if(!active.length){ dock.classList.remove('on'); document.body.classList.remove('docked'); return; }
+  // "batch" = everything created since the queue was last empty
+  const start = active.map(j=>j.created).sort()[0];
+  const batch = dl.filter(j=>j.status==='running'||j.status==='queued'||(j.finished&&j.finished>=start));
+  const done = batch.filter(j=>j.status==='done').length, failed = batch.filter(j=>j.status==='failed').length;
+  const running = active.filter(j=>j.status==='running');
+  const partial = running.reduce((a,j)=>a+(j.kind==='pvr'?0:(j.percent||0)/100),0);
+  const pct = batch.length ? (done+failed+partial)/batch.length*100 : 0;
+  $('#dockSum').textContent = (active.length===1&&running.length===1&&running[0].kind==='pvr') ? 'Checking series' : `${done} of ${batch.length} done${failed?' · '+failed+' failed':''}`;
+  $('#dockBar').style.width = Math.max(2,pct)+'%';
+  $('#dockNow').innerHTML = running.slice(0,2).map(j=>`<div class="one"><div>${esc(j.title)}</div><small>${j.kind==='pvr'?esc(j.detail||'Looking for new episodes'):Math.round(j.percent)+'%'+(j.detail?' · '+esc(j.detail):'')}</small><div class="bar ${j.kind==='pvr'||!j.percent?'indet':''}"><i style="width:${Math.max(2,j.percent||0)}%"></i></div></div>`).join('')
+    + (active.length>running.length?`<div class="one" style="flex:none;max-width:none;align-self:center"><small>+ ${active.length-running.length} waiting</small></div>`:'');
+  dock.classList.add('on'); document.body.classList.add('docked');
+}
+$('#dockOpen').onclick=()=>{ if($('#progDlg').open) $('#progDlg').close(); if($('#settings').open) $('#settings').close(); show('downloads'); window.scrollTo(0,0); };
+
+function renderCache(){
+  const c=status.cache; let h='';
+  if(c.updating) h='Updating programme list…';
+  else if(!c.ready) h='Programme list not downloaded yet';
+  else h='Programme list updated '+(c.ageHours<1?'under an hour':Math.round(c.ageHours)+' h')+' ago · <button id="refreshBtn">Update now</button>';
+  $('#cacheInfo').innerHTML=h;
+  const rb=$('#refreshBtn'); if(rb) rb.onclick=async()=>{ await api('/api/refresh',{}); toast('Updating the programme list'); poll(); };
+}
+
+let polling=null, prevActive='';
+async function poll(){
+  clearTimeout(polling);
+  try{
+    status = await api('/api/status');
+    renderCache(); renderJobs();
+    const sig = (status.jobs||[]).map(j=>j.id+j.status+Math.round(j.percent)).join();
+    if(sig!==prevActive && view==='find' && (lastResults||lastCatalog)) renderResults();
+    if(sig!==prevActive && cur) renderProg();
+    prevActive=sig;
+  }catch{}
+  const busy = (status?.jobs||[]).some(j=>j.status==='running'||j.status==='queued');
+  polling = setTimeout(poll, document.hidden ? 15000 : (busy?1500:6000));
+}
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) poll(); });
+
+// ---------- series
+async function loadSeries(quiet){
+  try{ series = (await api('/api/series')).series||[]; }catch(err){ if(!quiet) toast(err.message,true); }
+  if(quiet && view!=='series') return;
+  $('#seriesList').innerHTML = series.length ? series.map(s=>`<div class="item"><div class="tn icon" style="font-size:24px">★</div><div class="info"><div class="t">${esc(s.label)}</div><div class="s">${s.disabled?'Paused':'Following'}</div></div><div class="acts"><button class="btn small ghost" data-unfollow="${esc(s.id)}" data-label="${esc(s.label)}">Stop following</button></div></div>`).join('')
+    : '<div class="empty"><strong>Not following anything yet</strong>Search for a programme and press “Follow series”.</div>';
+}
+$('#seriesList').addEventListener('click', async e=>{
+  const u=e.target.closest('[data-unfollow]'); if(!u) return;
+  if(!confirm('Stop following '+u.dataset.label+'? Episodes already saved are kept.')) return;
+  try{ await api('/api/series/delete',{id:u.dataset.unfollow}); toast('Stopped following '+u.dataset.label); loadSeries(); }catch(err){ toast(err.message,true); }
+});
+$('#checkNow').onclick = async ()=>{ await api('/api/pvr/run',{}); toast('Checking for new episodes'); show('downloads'); poll(); };
+
+// ---------- saved
+async function loadSaved(){
+  $('#savedInfo').textContent = status ? 'Latest recordings in '+status.outputDir : '';
+  try{
+    const files=(await api('/api/recent')).files||[];
+    $('#savedList').innerHTML = files.length ? files.map(f=>`<div class="item"><div class="tn icon" style="font-size:22px">▶</div><div class="info"><div class="t">${esc(f.name)}</div><div class="s">${esc(f.folder)} · ${f.sizeMB>=1024?(f.sizeMB/1024).toFixed(1)+' GB':f.sizeMB+' MB'} · ${ago(f.when)}</div></div></div>`).join('')
+      : '<div class="empty"><strong>Nothing saved yet</strong>Finished downloads will appear here, and in Jellyfin.</div>';
+  }catch(err){ toast(err.message,true); }
+}
+
+// ---------- settings
+$('#clearPw').onclick = async ()=>{ if(!confirm('Remove the password? Anyone on your network will be able to use get_iplayer Web.')) return; await api('/api/settings',{clearPassword:true}); toast('Password removed'); $('#settings').close(); poll(); };
+$('#logoutBtn').onclick = async ()=>{ await api('/api/logout',{}); location.reload(); };
+$('#gear').onclick = ()=>{ $('#newPw').value=''; $('#pwState').textContent = status?.passwordSet ? '· on' : '· off'; $('#pwExtra').hidden = !status?.passwordSet; $('#verLine').textContent = status?.version ? 'get_iplayer Web '+status.version : ''; $('#outDir').value=status?.outputDir||''; $('#browser').hidden=true; $('#jfUrl').value=status?.jellyfin?.url||'http://localhost:8096'; $('#jfKey').value=''; $('#jfKey').placeholder=status?.jellyfin?.hasKey?'Saved — leave blank to keep it':'Paste API key'; $('#settings').showModal(); };
+$('#setForm').addEventListener('submit', async e=>{
+  if(e.submitter?.value!=='save') return;
+  e.preventDefault();
+  try{
+    const newDir = $('#outDir').value.trim(), moved = newDir && newDir !== status?.outputDir;
+    const pw = $('#newPw').value;
+    const r = await api('/api/settings',{outputDir:newDir, jellyfinUrl:$('#jfUrl').value, jellyfinKey:$('#jfKey').value, newPassword:pw||undefined});
+    $('#settings').close();
+    if (pw) { toast('Password set — other devices will need to sign in'); poll(); return; }
+    if (moved) { toast('New recordings will be saved to '+newDir); poll(); return; }
+    toast(r.jellyfinWorks===true?'Saved — Jellyfin connected':r.jellyfinWorks===false?'Saved, but Jellyfin did not accept that address or key':'Saved', r.jellyfinWorks===false);
+    poll();
+  }catch(err){ toast(err.message,true); }
+});
+
+// ---------- programme episodes (box sets, whole series)
+async function queueMany(items){
+  if(!items.length){ toast('Those are already downloaded or queued'); return; }
+  try{ const r=await api('/api/download-many',{items}); toast(r.queued+' episode'+(r.queued===1?'':'s')+' added to downloads'+(r.skipped?' ('+r.skipped+' already there)':'')); poll(); renderResults(); if(cur) renderProg(); }
+  catch(err){ toast(err.message,true); }
+}
+let cur = null;
+function seriesOf(ep){ const m=/^Series (\d+)/i.exec(ep||''); return m?+m[1]:null; }
+async function openProgramme(pid, title, syn, img, autoAll){
+  cur = {pid, title, img, eps:null, autoAll};
+  $('#pTitle').textContent=title; $('#pSyn').textContent=syn||''; $('#pImg').style.backgroundImage=img?`url('${img}')`:'';
+  $('#pActs').innerHTML=''; $('#pBody').innerHTML='<div class="note" style="margin-top:16px"><div class="spin"></div>Getting the episode list from iPlayer…</div>';
+  $('#progDlg').showModal();
+  try{
+    const r = await api('/api/programme?pid='+encodeURIComponent(pid));
+    if(cur?.pid!==pid) return;
+    cur.eps = r.episodes||[];
+    if(!cur.eps.length){ $('#pBody').innerHTML=`<div class="empty"><strong>No episodes available</strong>${esc(r.error||'iPlayer has no downloadable episodes for this right now.')}</div>`; return; }
+    renderProg();
+    if(autoAll) $('#allBtn')?.focus();
+  }catch(err){ $('#pBody').innerHTML='<div class="empty"><strong>Could not get episodes</strong>'+esc(err.message)+'</div>'; }
+}
+function renderProg(){
+  if(!cur||!cur.eps) return;
+  const eps=cur.eps, f=followed(cur.title);
+  const todo=eps.filter(e=>!jobFor(e.pid));
+  $('#pActs').innerHTML = `<button class="btn primary" id="allBtn" ${todo.length?'':'disabled'}>${todo.length?`Download all ${todo.length} episode${todo.length>1?'s':''}`:'✓ All downloaded or queued'}</button>
+    <button class="btn ${f?'done':''}" id="followBtn" ${f?'disabled':''}>${f?'✓ Following':'Follow — get new episodes automatically'}</button>`;
+  const groups=new Map();
+  for(const e of eps){ const s=seriesOf(e.episode); const k=s?'Series '+s:'Specials & other episodes'; if(!groups.has(k)) groups.set(k,[]); groups.get(k).push(e); }
+  const keys=[...groups.keys()].sort((a,b)=>{ const na=+(/\d+/.exec(a)||[1e9])[0], nb=+(/\d+/.exec(b)||[1e9])[0]; return na-nb; });
+  let h='';
+  for(const k of keys){
+    const g=groups.get(k), left=g.filter(e=>!jobFor(e.pid)).length;
+    h+=`<div class="sgroup"><div class="shead"><b>${esc(k)}</b><span>${g.length} episode${g.length>1?'s':''}</span>
+      ${keys.length>1?`<button class="btn small" data-sgrp="${esc(k)}" ${left?'':'disabled'}>${left?'Download '+(k.startsWith('Series')?k.toLowerCase():'these'):'✓ Queued'}</button>`:''}</div>`;
+    for(const e of g){
+      const t=(e.episode||'').replace(/^Series \d+:\s*/i,'');
+      h+=`<div class="erow"><div class="t"><div>${esc(t||e.name)}</div><small>${esc(e.channel)}</small></div>${dlButton({pid:e.pid,name:e.name,episode:e.episode,thumb:cur.img})}</div>`;
+    }
+    h+='</div>';
+  }
+  $('#pBody').innerHTML=h;
+  $('#allBtn').onclick=async()=>{ await queueMany(todo.map(e=>({pid:e.pid,title:e.name+' – '+e.episode,thumb:cur.img}))); $('#progDlg').close(); };
+  const fb=$('#followBtn'); if(fb&&!f) fb.onclick=async()=>{ fb.disabled=true; try{ await api('/api/series',{name:cur.title,pid:cur.pid}); toast('Following '+cur.title); await loadSeries(true); renderProg(); poll(); }catch(err){ toast(err.message,true); fb.disabled=false; } };
+}
+$('#pBody').addEventListener('click', async e=>{
+  const sg=e.target.closest('[data-sgrp]');
+  if(sg){ const k=sg.dataset.sgrp; const g=cur.eps.filter(x=>{ const s=seriesOf(x.episode); return (s?'Series '+s:'Specials & other episodes')===k && !jobFor(x.pid); });
+    await queueMany(g.map(x=>({pid:x.pid,title:x.name+' – '+x.episode,thumb:cur.img}))); $('#progDlg').close(); return; }
+  const d=e.target.closest('[data-pid]');
+  if(d){ d.disabled=true; await queueMany([{pid:d.dataset.pid,title:d.dataset.title,thumb:d.dataset.thumb}]); }
+});
+$('#progClose').onclick=()=>{ $('#progDlg').close(); };
+$('#progDlg').addEventListener('close',()=>{ cur=null; });
+
+// ---------- folder browser
+let bCur = '';
+async function browse(path){
+  try{
+    const r = await api('/api/folders?path='+encodeURIComponent(path||''));
+    bCur = r.path; $('#bPath').textContent = r.path ? '\u200e'+r.path : 'Drives';
+    $('#upBtn').disabled = !r.path; $('#upBtn').dataset.p = r.parent ?? '';
+    $('#useBtn').disabled = !r.path;
+    $('#bList').innerHTML = (r.dirs||[]).length ? r.dirs.map(d=>`<button type="button" data-p="${esc(d.path)}"><span>📁</span>${esc(d.name)}</button>`).join('') : '<div class="none">No folders in here</div>';
+  }catch(err){ toast(err.message,true); if(path) browse(''); }
+}
+$('#browseBtn').onclick = ()=>{ const b=$('#browser'); b.hidden=!b.hidden; if(!b.hidden) browse($('#outDir').value.trim()); };
+$('#upBtn').onclick = ()=> browse($('#upBtn').dataset.p);
+$('#bList').addEventListener('click', e=>{ const b=e.target.closest('[data-p]'); if(b) browse(b.dataset.p); });
+$('#useBtn').onclick = ()=>{ $('#outDir').value = bCur; $('#browser').hidden = true; };
+
+poll(); loadSeries(true);
+</script>
+</body>
+</html>
