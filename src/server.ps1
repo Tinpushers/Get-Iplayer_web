@@ -246,7 +246,7 @@ function Update-Jobs {
             $p.WaitForExit()
             Finish-Job $job $p.ExitCode (Parse-Log $job)
             $script:Procs.Remove($job.id)
-            if ($job.kind -ne 'refresh' -and $job.status -eq 'done') { try { [void](Move-Specials) } catch { Log "Specials tidy failed: $_" } }
+            if ($job.kind -ne 'refresh' -and $job.status -eq 'done') { try { [void](Repair-EpisodeNames) } catch { Log "Specials tidy failed: $_" } }
             $changed = $true
         }
     }
@@ -438,34 +438,82 @@ function Remove-Series([string]$id) {
     Log "Removed series '$id'"
 }
 
-# ---- specials: get_iplayer names episodes without a series/episode number after their
-# ---- broadcast time ("Show - 200112252100 - Title"). Media servers then lump them into
-# ---- season 1. Move them to "<Show>\Specials\Show - 2001-12-25 - Title", which Jellyfin,
-# ---- Plex and Emby all treat as season 0.
-function Move-Specials {
+# ---- tidy episode numbering. iPlayer's own numbering puts specials inside normal series
+# ---- (e.g. a Christmas special as "Series 2, Episode 1", clashing with the real episode 1),
+# ---- and episodes with no number at all get a broadcast-time stamp instead of SxxEyy.
+# ---- We match each recording by title against TVmaze (free, no key) and rename it:
+# ----   regular episode -> "Show - S02E01 - Title"
+# ----   special         -> "Show\Specials\Show - S00E01 - Title"  (Series 00, the way Jellyfin/Plex/Emby expect)
+# ---- Anything TVmaze can't match keeps its name, except unnumbered ones, which go to Specials with their date.
+$script:TvmazeCache = @{}
+function Get-NormTitle([string]$t) {
+    $t = $t.ToLowerInvariant() -replace '^\s*(series|season)\s*\d+\s*[:\-]\s*', '' -replace '^\s*\d+\.\s*', ''
+    $t = $t -replace "[’'`]", '' -replace '&', ' and ' -replace '[^a-z0-9]+', ' '
+    $t = ($t -replace '^\s*(the|a|an)\s+', '').Trim()
+    return ($t -replace '\s+', ' ')
+}
+function Get-TvmazeEpisodes([string]$show) {
+    if (-not (CfgVal 'tvmaze' $true)) { return $null }
+    $key = $show.ToLowerInvariant()
+    $c = $script:TvmazeCache[$key]
+    if ($c -and ((Get-Date) - $c.when).TotalHours -lt 24) { return $c.map }
+    $map = $null
+    try {
+        $sh = Invoke-RestMethod -Uri ('https://api.tvmaze.com/singlesearch/shows?q=' + [uri]::EscapeDataString($show)) -TimeoutSec 15
+        $eps = @(Invoke-RestMethod -Uri "https://api.tvmaze.com/shows/$($sh.id)/episodes?specials=1" -TimeoutSec 20)
+        $map = @{}
+        $sp = 0
+        foreach ($e in ($eps | Sort-Object { "$($_.airdate)" }, { [int]$_.season }, { [int]("0$($_.number)") })) {
+            if ($null -eq $e.number -or $e.type -like '*special*') { $sp++; $season = 0; $num = $sp } else { $season = [int]$e.season; $num = [int]$e.number }
+            $n = Get-NormTitle $e.name
+            if ($n -and -not $map.ContainsKey($n)) { $map[$n] = [pscustomobject]@{ season = $season; number = $num; name = $e.name } }
+        }
+        Log "TVmaze: '$show' matched '$($sh.name)' ($($map.Count) episodes)"
+    } catch { Log "TVmaze lookup failed for '$show': $($_.Exception.Message)" }
+    $script:TvmazeCache[$key] = @{ when = (Get-Date); map = $map }
+    return $map
+}
+function Get-SafeFileName([string]$s) { return (($s -replace '[\\/:*?"<>|]', '') -replace '\s+', ' ').Trim() }
+
+function Repair-EpisodeNames {
     if (-not (Test-Path -LiteralPath $OutputDir)) { return 0 }
-    $moved = 0
-    $exts = '\.(mp4|m4a|srt|ts|mkv|jpg)$'
+    $changed = 0
     foreach ($show in Get-ChildItem -LiteralPath $OutputDir -Directory -ErrorAction SilentlyContinue) {
-        foreach ($f in Get-ChildItem -LiteralPath $show.FullName -File -ErrorAction SilentlyContinue) {
-            if ($f.Name -notmatch $exts) { continue }
-            if ($f.Name -match '[sS]\d{1,3}[eE]\d{1,4}') { continue }          # proper episode
-            $m = [regex]::Match($f.Name, '^(?<show>.+?) - (?<when>\d{12})? ?- (?<rest>.+)$')
+        $files = @(Get-ChildItem -LiteralPath $show.FullName -File -ErrorAction SilentlyContinue)
+        $spDir = Join-Path $show.FullName 'Specials'
+        if (Test-Path -LiteralPath $spDir) { $files += @(Get-ChildItem -LiteralPath $spDir -File -ErrorAction SilentlyContinue) }
+        $files = @($files | Where-Object { $_.Name -match '\.(mp4|m4a|srt|ts|mkv)$' })
+        if (-not $files.Count) { continue }
+        $map = $null; $looked = $false
+        foreach ($f in $files) {
+            $m = [regex]::Match($f.Name, '^(?<show>.+?) - (?<tag>[sS]\d{1,3}[eE]\d{1,4}[a-z]?|\d{12}|\d{4}-\d{2}-\d{2})? ?- (?<title>.+?)(?<ext>(\.[a-z]{2,3})?\.(mp4|m4a|srt|ts|mkv))$')
             if (-not $m.Success) { continue }
-            $when = $m.Groups['when'].Value
-            $date = if ($when) { '{0}-{1}-{2}' -f $when.Substring(0, 4), $when.Substring(4, 2), $when.Substring(6, 2) } else { '' }
-            $newName = if ($date) { "$($m.Groups['show'].Value) - $date - $($m.Groups['rest'].Value)" } else { "$($m.Groups['show'].Value) - $($m.Groups['rest'].Value)" }
-            $destDir = Join-Path $show.FullName 'Specials'
-            $dest = Join-Path $destDir $newName
-            if (Test-Path -LiteralPath $dest) { continue }
-            # leave files alone while get_iplayer is still writing them
-            try { $fs = [IO.File]::Open($f.FullName, 'Open', 'ReadWrite', 'None'); $fs.Close() } catch { continue }
-            if (-not (Test-Path -LiteralPath $destDir)) { New-Item -ItemType Directory -Path $destDir | Out-Null }
-            try { Move-Item -LiteralPath $f.FullName -Destination $dest; $moved++ } catch { Log "Could not move special $($f.Name): $_" }
+            $showName = $m.Groups['show'].Value; $tag = $m.Groups['tag'].Value; $title = $m.Groups['title'].Value; $ext = $m.Groups['ext'].Value
+            if (-not $looked) { $map = Get-TvmazeEpisodes $show.Name; $looked = $true }
+            $hit = $null
+            if ($map) { $hit = $map[(Get-NormTitle $title)] }
+            if ($hit) {
+                $se = 'S{0:00}E{1:00}' -f $hit.season, $hit.number
+                $dir = if ($hit.season -eq 0) { $spDir } else { $show.FullName }
+                $newName = Get-SafeFileName "$showName - $se - $title"
+                $newName += $ext
+            } elseif ($tag -match '^[sS]\d') {
+                continue                                   # numbered by iPlayer, nothing better known
+            } else {
+                $date = ''
+                if ($tag -match '^\d{12}$') { $date = '{0}-{1}-{2}' -f $tag.Substring(0, 4), $tag.Substring(4, 2), $tag.Substring(6, 2) } elseif ($tag) { $date = $tag }
+                $dir = $spDir
+                $newName = (Get-SafeFileName $(if ($date) { "$showName - $date - $title" } else { "$showName - $title" })) + $ext
+            }
+            $dest = Join-Path $dir $newName
+            if ($dest -eq $f.FullName -or (Test-Path -LiteralPath $dest)) { continue }
+            try { $fs = [IO.File]::Open($f.FullName, 'Open', 'ReadWrite', 'None'); $fs.Close() } catch { continue }   # still being written
+            if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir | Out-Null }
+            try { Move-Item -LiteralPath $f.FullName -Destination $dest; $changed++ } catch { Log "Could not rename $($f.Name): $_" }
         }
     }
-    if ($moved) { Log "Moved $moved special(s) into Specials folders"; $script:State.jellyfinPending = $true }
-    return $moved
+    if ($changed) { Log "Renamed $changed file(s) to match TV listings"; $script:State.jellyfinPending = $true }
+    return $changed
 }
 
 function Get-Recent {
@@ -741,7 +789,7 @@ function Handle($ctx) {
 # ---------------------------------------------------------------- main
 Log "Starting get_iplayer Web on port $Port (output: $OutputDir)"
 Set-GipPrefs
-try { [void](Move-Specials) } catch { Log "Specials tidy failed: $_" }
+try { [void](Repair-EpisodeNames) } catch { Log "Specials tidy failed: $_" }
 if (-not (Get-CacheInfo).ready) { [void](Queue-Refresh) }
 if (-not $script:State.nextPvr) { $script:State.nextPvr = (Get-Date).AddMinutes(10).ToString('o'); Save-State }
 
