@@ -246,6 +246,7 @@ function Update-Jobs {
             $p.WaitForExit()
             Finish-Job $job $p.ExitCode (Parse-Log $job)
             $script:Procs.Remove($job.id)
+            if ($job.kind -ne 'refresh' -and $job.status -eq 'done') { try { [void](Move-Specials) } catch { Log "Specials tidy failed: $_" } }
             $changed = $true
         }
     }
@@ -437,12 +438,42 @@ function Remove-Series([string]$id) {
     Log "Removed series '$id'"
 }
 
+# ---- specials: get_iplayer names episodes without a series/episode number after their
+# ---- broadcast time ("Show - 200112252100 - Title"). Media servers then lump them into
+# ---- season 1. Move them to "<Show>\Specials\Show - 2001-12-25 - Title", which Jellyfin,
+# ---- Plex and Emby all treat as season 0.
+function Move-Specials {
+    if (-not (Test-Path -LiteralPath $OutputDir)) { return 0 }
+    $moved = 0
+    $exts = '\.(mp4|m4a|srt|ts|mkv|jpg)$'
+    foreach ($show in Get-ChildItem -LiteralPath $OutputDir -Directory -ErrorAction SilentlyContinue) {
+        foreach ($f in Get-ChildItem -LiteralPath $show.FullName -File -ErrorAction SilentlyContinue) {
+            if ($f.Name -notmatch $exts) { continue }
+            if ($f.Name -match '[sS]\d{1,3}[eE]\d{1,4}') { continue }          # proper episode
+            $m = [regex]::Match($f.Name, '^(?<show>.+?) - (?<when>\d{12})? ?- (?<rest>.+)$')
+            if (-not $m.Success) { continue }
+            $when = $m.Groups['when'].Value
+            $date = if ($when) { '{0}-{1}-{2}' -f $when.Substring(0, 4), $when.Substring(4, 2), $when.Substring(6, 2) } else { '' }
+            $newName = if ($date) { "$($m.Groups['show'].Value) - $date - $($m.Groups['rest'].Value)" } else { "$($m.Groups['show'].Value) - $($m.Groups['rest'].Value)" }
+            $destDir = Join-Path $show.FullName 'Specials'
+            $dest = Join-Path $destDir $newName
+            if (Test-Path -LiteralPath $dest) { continue }
+            # leave files alone while get_iplayer is still writing them
+            try { $fs = [IO.File]::Open($f.FullName, 'Open', 'ReadWrite', 'None'); $fs.Close() } catch { continue }
+            if (-not (Test-Path -LiteralPath $destDir)) { New-Item -ItemType Directory -Path $destDir | Out-Null }
+            try { Move-Item -LiteralPath $f.FullName -Destination $dest; $moved++ } catch { Log "Could not move special $($f.Name): $_" }
+        }
+    }
+    if ($moved) { Log "Moved $moved special(s) into Specials folders"; $script:State.jellyfinPending = $true }
+    return $moved
+}
+
 function Get-Recent {
     if (-not (Test-Path -LiteralPath $OutputDir)) { return @() }
     $files = Get-ChildItem -LiteralPath $OutputDir -Recurse -File -Include *.mp4, *.m4a -ErrorAction SilentlyContinue |
         Sort-Object LastWriteTime -Descending | Select-Object -First 40
     return @($files | ForEach-Object {
-        [pscustomobject]@{ name = $_.BaseName; folder = $_.Directory.Name; sizeMB = [math]::Round($_.Length / 1MB); when = $_.LastWriteTime.ToString('o') }
+        [pscustomobject]@{ name = $_.BaseName; folder = $(if ($_.Directory.Name -eq 'Specials') { "$($_.Directory.Parent.Name) · Specials" } else { $_.Directory.Name }); sizeMB = [math]::Round($_.Length / 1MB); when = $_.LastWriteTime.ToString('o') }
     })
 }
 
@@ -710,6 +741,7 @@ function Handle($ctx) {
 # ---------------------------------------------------------------- main
 Log "Starting get_iplayer Web on port $Port (output: $OutputDir)"
 Set-GipPrefs
+try { [void](Move-Specials) } catch { Log "Specials tidy failed: $_" }
 if (-not (Get-CacheInfo).ready) { [void](Queue-Refresh) }
 if (-not $script:State.nextPvr) { $script:State.nextPvr = (Get-Date).AddMinutes(10).ToString('o'); Save-State }
 

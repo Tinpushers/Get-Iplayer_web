@@ -17,7 +17,7 @@ Search BBC iPlayer, download episodes or whole box sets, and follow series so ne
 - **Download** a single episode, **a whole series**, or **every episode** of a programme with one click.
 - **Follow a programme** and new episodes are downloaded automatically (it checks every 4 hours).
 - **See what's going on**: a download bar on every page and a Downloads view with overall progress, speed, time left and a tile for every episode.
-- **Works with Jellyfin and Plex**: recordings are saved one folder per programme with names like `Show - s01e02 - Title.mp4`, plus subtitles. It can tell Jellyfin to rescan when something new arrives.
+- **Works with Jellyfin and Plex**: recordings are saved one folder per programme with names like `Show - s01e02 - Title.mp4`, plus subtitles. Specials go in a `Specials` folder so your media server shows them as specials. It can tell Jellyfin to rescan when something new arrives.
 - **Runs in the background** on the PC that does the recording, starting with Windows. Use it from that PC, from any other PC in the house, or from your phone's browser.
 - **Optional password** if other people share your network.
 
