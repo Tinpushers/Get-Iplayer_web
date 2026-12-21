@@ -17,7 +17,7 @@ Search BBC iPlayer, download episodes or whole box sets, and follow series so ne
 - **Download** a single episode, **a whole series**, or **every episode** of a programme with one click.
 - **Follow a programme** and new episodes are downloaded automatically (it checks every 4 hours).
 - **See what's going on**: a download bar on every page and a Downloads view with overall progress, speed, time left and a tile for every episode.
-- **Works with Jellyfin and Plex**: recordings are saved one folder per programme with names like `Show - s01e02 - Title.mp4`, plus subtitles. Specials go in a `Specials` folder so your media server shows them as specials. It can tell Jellyfin to rescan when something new arrives.
+- **Works with Jellyfin and Plex**: recordings are saved one folder per programme with names like `Show - s01e02 - Title.mp4`, plus subtitles. Episode numbers are checked against [TVmaze](https://www.tvmaze.com/) TV listings, and specials are saved as Series 00 in a `Specials` folder, so your media server files them correctly (iPlayer often numbers specials as ordinary episodes). It can tell Jellyfin to rescan when something new arrives.
 - **Runs in the background** on the PC that does the recording, starting with Windows. Use it from that PC, from any other PC in the house, or from your phone's browser.
 - **Optional password** if other people share your network.
 
@@ -83,7 +83,7 @@ Use **Settings → Apps → get_iplayer Web → Uninstall**. Your recordings are
 
 ## How it works
 
-The installer adds a small web server, written in PowerShell, that runs as a background task under the SYSTEM account and listens on port 8190. Behind the scenes it runs get_iplayer for searching, downloading and following series, using its own get_iplayer profile in `C:\ProgramData\get_iplayer-web\profile`. To find older series and box sets, it also reads iPlayer's public search page. The app window is Microsoft Edge in app mode, pointed at that server.
+The installer adds a small web server, written in PowerShell, that runs as a background task under the SYSTEM account and listens on port 8190. Behind the scenes it runs get_iplayer for searching, downloading and following series, using its own get_iplayer profile in `C:\ProgramData\get_iplayer-web\profile`. To find older series and box sets, it also reads iPlayer's public search page. After each download it looks the programme up on TVmaze's free public API to correct episode numbering; set `"tvmaze": false` in `config.json` to turn that off. The app window is Microsoft Edge in app mode, pointed at that server.
 
 ## Building from source
 
