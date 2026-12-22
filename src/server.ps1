@@ -639,8 +639,12 @@ function Repair-EpisodeNames {
             }
         }
 
-        # tidy up folders left empty (old "Specials", old un-tagged show folder)
+        # tidy up folders left empty (old "Specials", old un-tagged show folder). Our own poster/backdrop
+        # don't count: once the recordings have moved on they'd only keep a stale programme alive in Jellyfin.
         foreach ($d in $dirs) {
+            if ($d.FullName -ne $showDir -and -not (Get-ChildItem -LiteralPath $d.FullName -File -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch '^(folder|backdrop)\.jpg$' })) {
+                foreach ($j in 'folder.jpg', 'backdrop.jpg') { $jp = Join-Path $d.FullName $j; if (Test-Path -LiteralPath $jp) { Remove-Item -LiteralPath $jp -ErrorAction SilentlyContinue } }
+            }
             foreach ($sub in @(Get-ChildItem -LiteralPath $d.FullName -Directory -ErrorAction SilentlyContinue)) {
                 if (-not (Get-ChildItem -LiteralPath $sub.FullName -Force -ErrorAction SilentlyContinue)) { Remove-Item -LiteralPath $sub.FullName -ErrorAction SilentlyContinue }
             }
