@@ -246,7 +246,7 @@ function Update-Jobs {
             $p.WaitForExit()
             Finish-Job $job $p.ExitCode (Parse-Log $job)
             $script:Procs.Remove($job.id)
-            if ($job.kind -ne 'refresh' -and $job.status -eq 'done') { try { [void](Repair-EpisodeNames) } catch { Log "Specials tidy failed: $_" } }
+            if ($job.kind -ne 'refresh' -and $job.status -eq 'done') { try { [void](Repair-EpisodeNames) } catch { Log "Organising failed: $_" } }
             $changed = $true
         }
     }
@@ -453,11 +453,21 @@ function Get-NormTitle([string]$t) {
     return ($t -replace '\s+', ' ')
 }
 # Look a programme up on TVmaze: its ids/year plus an episode map keyed by normalised title.
+# Windows PowerShell 5.1 returns a JSON array from Invoke-RestMethod as ONE object (an Object[]),
+# not item by item, so @(Invoke-RestMethod ...) is a one-element array holding the whole list.
+# foreach over the result enumerates it the same way on 5.1 and 7.
+function Get-JsonList([string]$uri, [int]$timeout = 20) {
+    $raw = Invoke-RestMethod -Uri $uri -TimeoutSec $timeout
+    $list = New-Object System.Collections.ArrayList
+    foreach ($x in $raw) { if ($x -is [array]) { foreach ($y in $x) { [void]$list.Add($y) } } else { [void]$list.Add($x) } }
+    return ,$list
+}
+
 function ConvertTo-TvInfo($sh) {
     $ck = "id:$($sh.id)"
     $c = $script:TvmazeCache[$ck]
     if ($c -and ((Get-Date) - $c.when).TotalHours -lt 24) { return $c.info }
-    $eps = @(Invoke-RestMethod -Uri "https://api.tvmaze.com/shows/$($sh.id)/episodes?specials=1" -TimeoutSec 20)
+    $eps = Get-JsonList "https://api.tvmaze.com/shows/$($sh.id)/episodes?specials=1" 20
     $map = @{}
     $sp = 0
     foreach ($e in ($eps | Sort-Object { "$($_.airdate)" }, { [int]$_.season }, { [int]("0$($_.number)") })) {
@@ -506,7 +516,7 @@ function Find-ParentShow([string]$name, [string[]]$titles) {
         $rest = ($words[$n..($words.Count - 1)] -join ' ')
         if ((Get-NormTitle $prefix).Length -lt 3) { break }
         $tried++
-        try { $results = @(Invoke-RestMethod -Uri ('https://api.tvmaze.com/search/shows?q=' + [uri]::EscapeDataString($prefix)) -TimeoutSec 15) } catch { continue }
+        try { $results = Get-JsonList ('https://api.tvmaze.com/search/shows?q=' + [uri]::EscapeDataString($prefix)) 15 } catch { continue }
         foreach ($r in ($results | Select-Object -First 4)) {
             try { $info = ConvertTo-TvInfo $r.show } catch { continue }
             foreach ($t in @($rest) + @($titles | Where-Object { $_ -and $_ -ne $name })) {
@@ -536,8 +546,16 @@ function Get-ShowBase([string]$folder) { return (($folder -replace '\s*\[(tvdbid
 # ----   Show (Year) [tvdbid-N]\Season 00\Show - S00E01 - Special.mp4
 # ---- Episode numbers come from TVmaze (matched by title), because iPlayer often numbers specials as
 # ---- ordinary episodes. Files TVmaze can't match keep iPlayer's number (or go to Season 00 if they have none).
+function Get-Opt([string]$name, $default) {
+    if ($script:State.Contains($name) -and $null -ne $script:State[$name] -and "$($script:State[$name])" -ne '') { return [bool]$script:State[$name] }
+    return $default
+}
 function Repair-EpisodeNames {
     if (-not (Test-Path -LiteralPath $OutputDir)) { return 0 }
+    if (-not (Get-Opt 'organise' $true)) { return 0 }
+    # unless the user asked us to, leave alone anything that was already in the folder before organising was set up
+    $since = $null
+    if (-not (Get-Opt 'organiseExisting' $false) -and $script:State['organiseSince']) { try { $since = [datetime]::Parse($script:State['organiseSince']) } catch {} }
     $changed = 0
     $mediaRx = '\.(mp4|m4a|srt|ts|mkv|jpg)$'
     $byBase = @{}
@@ -551,6 +569,15 @@ function Repair-EpisodeNames {
         $base = Get-ShowBase $dirs[0].Name
         $files = @()
         foreach ($d in $dirs) { $files += @(Get-ChildItem -LiteralPath $d.FullName -File -Recurse -Depth 1 -ErrorAction SilentlyContinue | Where-Object { $_.Name -match $mediaRx -and $_.Name -notmatch '^(folder|poster|backdrop|fanart)\.jpg$' }) }
+        $keepFolder = $null
+        if ($since) {
+            $oldOnes = @($files | Where-Object { $_.LastWriteTime -lt $since -and $_.CreationTime -lt $since })
+            if ($oldOnes.Count) {
+                # this programme already has recordings the user didn't want moved: file new ones alongside them
+                $keepFolder = ($oldOnes[0].Directory | ForEach-Object { if ($_.Name -match '^(Season \d+|Specials)$') { $_.Parent } else { $_ } }).FullName
+                $files = @($files | Where-Object { $oldOnes -notcontains $_ })
+            }
+        }
         if (-not $files.Count) { continue }
 
         $parsed = @(foreach ($f in $files) {
@@ -590,6 +617,7 @@ function Repair-EpisodeNames {
             if ($tv.tvdb) { $showFolder += " [tvdbid-$($tv.tvdb)]" } elseif ($tv.imdb) { $showFolder += " [imdbid-$($tv.imdb)]" }
         }
         $showDir = Join-Path $OutputDir (Get-SafeFileName $showFolder)
+        if ($keepFolder) { $showDir = $keepFolder }
 
         # work out SxxEyy for each distinct episode (an episode can have .mp4 + .srt + .jpg)
         $episodes = @($parsed | Group-Object key)
@@ -722,6 +750,7 @@ function Get-Status {
         lastPvr = $script:State.lastPvr; nextPvr = $script:State.nextPvr
         jellyfin = [pscustomobject]@{ url = $script:State.jellyfinUrl; hasKey = [bool]$script:State.jellyfinKey }
         passwordSet = (Test-PasswordOn); version = $AppVersion
+        organise = (Get-Opt 'organise' $true); organiseExisting = (Get-Opt 'organiseExisting' $false)
     }
 }
 
@@ -905,6 +934,14 @@ function Handle($ctx) {
             if ($b.outputDir -and "$($b.outputDir)" -ne $OutputDir) {
                 try { Set-OutputFolder "$($b.outputDir)" } catch { SendJson $ctx @{ error = "$_" } 400; return }
             }
+            $runOrganise = $false
+            if ($null -ne $b.organise) { $script:State['organise'] = [bool]$b.organise; $runOrganise = [bool]$b.organise }
+            if ($null -ne $b.organiseExisting) {
+                if ([bool]$b.organiseExisting -and -not (Get-Opt 'organiseExisting' $false)) { $runOrganise = $true }
+                $script:State['organiseExisting'] = [bool]$b.organiseExisting
+            }
+            Save-State
+            if ($runOrganise) { try { [void](Repair-EpisodeNames) } catch { Log "Organising failed: $_" } }
             if ($b.clearPassword) { $script:State['passwordHash'] = ''; $script:State['passwordSalt'] = ''; $script:State['sessions'] = @(); Save-State; Log 'Password removed' }
             elseif ($b.newPassword) {
                 try { Set-AppPassword "$($b.newPassword)"; New-Session $ctx; Log 'Password set' } catch { SendJson $ctx @{ error = "$_" } 400; return }
@@ -928,7 +965,8 @@ function Handle($ctx) {
 # ---------------------------------------------------------------- main
 Log "Starting get_iplayer Web on port $Port (output: $OutputDir)"
 Set-GipPrefs
-try { [void](Repair-EpisodeNames) } catch { Log "Specials tidy failed: $_" }
+if (-not $script:State['organiseSince']) { $script:State['organiseSince'] = (Get-Date).ToString('o'); Save-State }
+try { [void](Repair-EpisodeNames) } catch { Log "Organising failed: $_" }
 if (-not (Get-CacheInfo).ready) { [void](Queue-Refresh) }
 if (-not $script:State.nextPvr) { $script:State.nextPvr = (Get-Date).AddMinutes(10).ToString('o'); Save-State }
 

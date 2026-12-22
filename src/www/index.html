@@ -97,6 +97,9 @@ dialog p{color:var(--muted);margin:0 0 16px;font-size:14px}
 dialog label{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}
 dialog input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;outline:none}
 dialog input:focus{border-color:var(--accent)}
+.chk{display:flex!important;gap:10px;align-items:flex-start;color:var(--text)!important;font-size:14px!important;margin:8px 0!important;line-height:1.35;cursor:pointer}
+.chk input{width:auto!important;margin-top:3px;accent-color:var(--accent)}
+.chk small{color:var(--dim);font-size:12px}.chk code{font-size:11px}
 .pick{display:flex;gap:8px}.pick input{flex:1}
 .hint{font-size:13px!important;margin:8px 0 0!important;color:var(--dim)!important}
 .browser{margin-top:10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);overflow:hidden}
@@ -252,6 +255,9 @@ body.docked .toast{bottom:84px}
       <div class="bfoot"><button type="button" class="btn small primary" id="useBtn">Use this folder</button></div>
     </div>
     <p class="hint">Each programme gets its own folder inside this one. Make sure your Jellyfin TV library points at the same folder. A folder that doesn't exist yet will be created.</p>
+    <p style="margin:18px 0 6px">Organising recordings</p>
+    <label class="chk"><input type="checkbox" id="optOrganise"><span>Sort recordings into programme and season folders for Jellyfin, Plex and Emby<br><small>e.g. <code>Jonathan Creek (1997) [tvdbid-75033]\Season 00\…S00E01…</code>, using TVmaze TV listings. Off: files are left exactly as get_iplayer names them.</small></span></label>
+    <label class="chk"><input type="checkbox" id="optExisting"><span>Also rename and move recordings that were already in the folder<br><small>Off: only recordings downloaded from now on are touched.</small></span></label>
     <p style="margin:18px 0 4px">Optional: connect Jellyfin so new recordings appear straight away. Create an API key in Jellyfin under Dashboard &rarr; API Keys.</p>
     <label for="jfUrl">Jellyfin address</label>
     <input id="jfUrl" placeholder="http://localhost:8096">
@@ -565,14 +571,18 @@ async function loadSaved(){
 // ---------- settings
 $('#clearPw').onclick = async ()=>{ if(!confirm('Remove the password? Anyone on your network will be able to use get_iplayer Web.')) return; await api('/api/settings',{clearPassword:true}); toast('Password removed'); $('#settings').close(); poll(); };
 $('#logoutBtn').onclick = async ()=>{ await api('/api/logout',{}); location.reload(); };
-$('#gear').onclick = ()=>{ $('#newPw').value=''; $('#pwState').textContent = status?.passwordSet ? '· on' : '· off'; $('#pwExtra').hidden = !status?.passwordSet; $('#verLine').textContent = status?.version ? 'get_iplayer Web '+status.version : ''; $('#outDir').value=status?.outputDir||''; $('#browser').hidden=true; $('#jfUrl').value=status?.jellyfin?.url||'http://localhost:8096'; $('#jfKey').value=''; $('#jfKey').placeholder=status?.jellyfin?.hasKey?'Saved — leave blank to keep it':'Paste API key'; $('#settings').showModal(); };
+$('#optOrganise').onchange = ()=>{ $('#optExisting').disabled = !$('#optOrganise').checked; };
+$('#gear').onclick = ()=>{ $('#optOrganise').checked = status?.organise !== false; $('#optExisting').checked = !!status?.organiseExisting; $('#optExisting').disabled = !$('#optOrganise').checked; $('#newPw').value=''; $('#pwState').textContent = status?.passwordSet ? '· on' : '· off'; $('#pwExtra').hidden = !status?.passwordSet; $('#verLine').textContent = status?.version ? 'get_iplayer Web '+status.version : ''; $('#outDir').value=status?.outputDir||''; $('#browser').hidden=true; $('#jfUrl').value=status?.jellyfin?.url||'http://localhost:8096'; $('#jfKey').value=''; $('#jfKey').placeholder=status?.jellyfin?.hasKey?'Saved — leave blank to keep it':'Paste API key'; $('#settings').showModal(); };
 $('#setForm').addEventListener('submit', async e=>{
   if(e.submitter?.value!=='save') return;
   e.preventDefault();
   try{
     const newDir = $('#outDir').value.trim(), moved = newDir && newDir !== status?.outputDir;
     const pw = $('#newPw').value;
-    const r = await api('/api/settings',{outputDir:newDir, jellyfinUrl:$('#jfUrl').value, jellyfinKey:$('#jfKey').value, newPassword:pw||undefined});
+    const turningOnExisting = $('#optExisting').checked && !status?.organiseExisting && $('#optOrganise').checked;
+    if (turningOnExisting && !confirm('Rename and move the recordings already in '+(status?.outputDir||'the folder')+' into programme and season folders?\n\nJellyfin may show them as new items afterwards.')) return;
+    const r = await api('/api/settings',{outputDir:newDir, jellyfinUrl:$('#jfUrl').value, jellyfinKey:$('#jfKey').value, newPassword:pw||undefined, organise:$('#optOrganise').checked, organiseExisting:$('#optExisting').checked});
+    if (turningOnExisting) { $('#settings').close(); toast('Existing recordings organised'); poll(); return; }
     $('#settings').close();
     if (pw) { toast('Password set — other devices will need to sign in'); poll(); return; }
     if (moved) { toast('New recordings will be saved to '+newDir); poll(); return; }

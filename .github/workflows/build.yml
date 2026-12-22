@@ -29,6 +29,10 @@ jobs:
           }
           if ($bad) { exit 1 }
 
+      - name: Test the recording organiser on Windows PowerShell 5.1
+        shell: powershell
+        run: .\tests\organise.test.ps1
+
       - name: Work out version
         id: ver
         shell: pwsh
