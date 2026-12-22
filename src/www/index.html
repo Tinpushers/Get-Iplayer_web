@@ -97,6 +97,8 @@ dialog p{color:var(--muted);margin:0 0 16px;font-size:14px}
 dialog label{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}
 dialog input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;outline:none}
 dialog input:focus{border-color:var(--accent)}
+.sel{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:inherit;font:inherit;outline:none}
+.sel:focus{border-color:var(--accent)}
 .chk{display:flex!important;gap:10px;align-items:flex-start;color:var(--text)!important;font-size:14px!important;margin:8px 0!important;line-height:1.35;cursor:pointer}
 .chk input{width:auto!important;margin-top:3px;accent-color:var(--accent)}
 .chk small{color:var(--dim);font-size:12px}.chk code{font-size:11px}
@@ -255,6 +257,14 @@ body.docked .toast{bottom:84px}
       <div class="bfoot"><button type="button" class="btn small primary" id="useBtn">Use this folder</button></div>
     </div>
     <p class="hint">Each programme gets its own folder inside this one. Make sure your Jellyfin TV library points at the same folder. A folder that doesn't exist yet will be created.</p>
+    <label for="optQuality" style="margin-top:18px">Video quality</label>
+    <select id="optQuality" class="sel">
+      <option value="best">Best available: 1080p where iPlayer has it, otherwise 720p</option>
+      <option value="hd">720p HD</option>
+      <option value="sd">540p SD (smaller files)</option>
+    </select>
+    <label class="chk"><input type="checkbox" id="optSmaller"><span>Prefer smaller files<br><small>Uses 25fps or lower-bitrate streams where iPlayer offers them. Leave off for the highest bitrate (1080p is about 8.5 Mbit/s, roughly 4 GB an hour).</small></span></label>
+    <p class="hint">Applies to downloads started after you save. Each finished download shows the resolution it got.</p>
     <p style="margin:18px 0 6px">Organising recordings</p>
     <label class="chk"><input type="checkbox" id="optOrganise"><span>Sort recordings into programme and season folders for Jellyfin, Plex and Emby<br><small>e.g. <code>Jonathan Creek (1997) [tvdbid-75033]\Season 00\…S00E01…</code>, using TVmaze TV listings. Off: files are left exactly as get_iplayer names them.</small></span></label>
     <label class="chk"><input type="checkbox" id="optExisting"><span>Also rename and move recordings that were already in the folder<br><small>Off: only recordings downloaded from now on are touched.</small></span></label>
@@ -444,7 +454,7 @@ function renderJobs(){
       const sys=j.kind==='pvr'||j.kind==='refresh';
       return `<div class="ncard"><div class="img" style="${j.thumb?`background-image:url('${esc(j.thumb)}')`:''}">${j.thumb?'':`<div style="height:100%;display:grid;place-items:center;font-size:30px;color:var(--accent)">${kindIcon[j.kind]||'⇣'}</div>`}</div><div class="b">
         <div class="t">${esc(j.title)}</div>
-        <div class="pct">${sys?'…':Math.round(j.percent)+'%'}</div>
+        <div class="pct">${sys?'…':Math.round(j.percent)+'%'}${j.res?` <small style="font-size:13px;font-weight:600;color:var(--accent);vertical-align:middle">${esc(j.res)}</small>`:''}</div>
         <div class="bar ${sys||!j.percent?'indet':''}"><i style="width:${Math.max(2,j.percent||0)}%"></i></div>
         <div class="s" style="margin-top:6px;display:flex;justify-content:space-between;gap:8px"><span>${esc(j.detail||(sys?'Working…':'Starting…'))}</span><button class="btn small ghost" style="padding:2px 8px" data-cancel="${j.id}">Cancel</button></div>
       </div></div>`;}).join('')+'</div>';
@@ -572,7 +582,7 @@ async function loadSaved(){
 $('#clearPw').onclick = async ()=>{ if(!confirm('Remove the password? Anyone on your network will be able to use get_iplayer Web.')) return; await api('/api/settings',{clearPassword:true}); toast('Password removed'); $('#settings').close(); poll(); };
 $('#logoutBtn').onclick = async ()=>{ await api('/api/logout',{}); location.reload(); };
 $('#optOrganise').onchange = ()=>{ $('#optExisting').disabled = !$('#optOrganise').checked; };
-$('#gear').onclick = ()=>{ $('#optOrganise').checked = status?.organise !== false; $('#optExisting').checked = !!status?.organiseExisting; $('#optExisting').disabled = !$('#optOrganise').checked; $('#newPw').value=''; $('#pwState').textContent = status?.passwordSet ? '· on' : '· off'; $('#pwExtra').hidden = !status?.passwordSet; $('#verLine').textContent = status?.version ? 'get_iplayer Web '+status.version : ''; $('#outDir').value=status?.outputDir||''; $('#browser').hidden=true; $('#jfUrl').value=status?.jellyfin?.url||'http://localhost:8096'; $('#jfKey').value=''; $('#jfKey').placeholder=status?.jellyfin?.hasKey?'Saved — leave blank to keep it':'Paste API key'; $('#settings').showModal(); };
+$('#gear').onclick = ()=>{ $('#optQuality').value = status?.quality || 'best'; $('#optSmaller').checked = !!status?.smallerFiles; $('#optOrganise').checked = status?.organise !== false; $('#optExisting').checked = !!status?.organiseExisting; $('#optExisting').disabled = !$('#optOrganise').checked; $('#newPw').value=''; $('#pwState').textContent = status?.passwordSet ? '· on' : '· off'; $('#pwExtra').hidden = !status?.passwordSet; $('#verLine').textContent = status?.version ? 'get_iplayer Web '+status.version : ''; $('#outDir').value=status?.outputDir||''; $('#browser').hidden=true; $('#jfUrl').value=status?.jellyfin?.url||'http://localhost:8096'; $('#jfKey').value=''; $('#jfKey').placeholder=status?.jellyfin?.hasKey?'Saved — leave blank to keep it':'Paste API key'; $('#settings').showModal(); };
 $('#setForm').addEventListener('submit', async e=>{
   if(e.submitter?.value!=='save') return;
   e.preventDefault();
@@ -581,7 +591,7 @@ $('#setForm').addEventListener('submit', async e=>{
     const pw = $('#newPw').value;
     const turningOnExisting = $('#optExisting').checked && !status?.organiseExisting && $('#optOrganise').checked;
     if (turningOnExisting && !confirm('Rename and move the recordings already in '+(status?.outputDir||'the folder')+' into programme and season folders?\n\nJellyfin may show them as new items afterwards.')) return;
-    const r = await api('/api/settings',{outputDir:newDir, jellyfinUrl:$('#jfUrl').value, jellyfinKey:$('#jfKey').value, newPassword:pw||undefined, organise:$('#optOrganise').checked, organiseExisting:$('#optExisting').checked});
+    const r = await api('/api/settings',{outputDir:newDir, jellyfinUrl:$('#jfUrl').value, jellyfinKey:$('#jfKey').value, newPassword:pw||undefined, quality:$('#optQuality').value, smallerFiles:$('#optSmaller').checked, organise:$('#optOrganise').checked, organiseExisting:$('#optExisting').checked});
     if (turningOnExisting) { $('#settings').close(); toast('Existing recordings organised'); poll(); return; }
     $('#settings').close();
     if (pw) { toast('Password set — other devices will need to sign in'); poll(); return; }

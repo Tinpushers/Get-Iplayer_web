@@ -155,11 +155,24 @@ if ($script:State.Contains('outputDir') -and $script:State.outputDir) { $script:
 if (CfgVal 'jellyfinUrl' '') { if (-not $script:State.jellyfinUrl) { $script:State.jellyfinUrl = CfgVal 'jellyfinUrl' '' } }
 
 # ---------------------------------------------------------------- get_iplayer preferences (one-off, idempotent)
+$QualityPresets = [ordered]@{
+    best = 'fhd,hd,sd,web,mobile'    # 1080p50 where iPlayer has it, else 720p50, ...
+    hd   = 'hd,sd,web,mobile'        # 720p
+    sd   = 'sd,web,mobile'           # 540p
+}
+function Get-QualityList {
+    $q = "$($script:State['quality'])"
+    if ($QualityPresets.Contains($q)) { return $QualityPresets[$q] }
+    return $QualityPresets['best']
+}
 function Set-GipPrefs {
     if (-not (Test-Path -LiteralPath $OutputDir)) { New-Item -ItemType Directory -Path $OutputDir | Out-Null }
-    $r = Invoke-Gip @('--prefs-add', "--output-tv=$OutputDir", "--tv-quality=$Quality", '--subtitles', '--subdir',
+    # smaller files = get_iplayer's --tv-lower-bitrate (25fps / lower-bitrate 50fps streams); otherwise make sure it's not set
+    if ($script:State['smallerFiles']) { [void](Invoke-Gip @('--prefs-add', '--tv-lower-bitrate') 30) }
+    else { [void](Invoke-Gip @('--prefs-del', '--tv-lower-bitrate') 30) }
+    $r = Invoke-Gip @('--prefs-add', "--output-tv=$OutputDir", "--tv-quality=$(Get-QualityList)", '--subtitles', '--subdir',
         '--subdir-format=<nameshort>', '--file-prefix=<nameshort> - <sesort> - <episodeshort>', '--whitespace', '--log-progress', '--thumb', '--thumbnail-size=1280') 60
-    Log "Preferences set (exit $($r.Code))"
+    Log "Preferences set: quality $(Get-QualityList)$(if ($script:State['smallerFiles']) { ', smaller files' }) (exit $($r.Code))"
 }
 
 # ---------------------------------------------------------------- jobs
@@ -168,7 +181,7 @@ function New-Job($kind, $title, $gipArgs, $extra) {
     $job = [pscustomobject][ordered]@{
         id = $id; kind = $kind; title = $title; args = @($gipArgs); status = 'queued'; percent = 0
         detail = ''; message = ''; created = (Get-Date).ToString('o'); started = $null; finished = $null; pid = $null
-        thumb = $extra.thumb; progPid = $extra.progPid
+        thumb = $extra.thumb; progPid = $extra.progPid; res = $null
     }
     [void]$script:Jobs.Add($job)
     Save-Jobs
@@ -190,6 +203,10 @@ function Parse-Log($job) {
     $lines = $text -split "[`r`n]+" | Where-Object { $_ -ne '' }
     $pct = $null; $detail = ''
     foreach ($l in $lines) {
+        if ($l -match '\((hls|dash)(fhd|hd|sd|web|mobile)\d*/') {
+            $r = @{ fhd = '1080p'; hd = '720p'; sd = '540p'; web = '396p'; mobile = '288p' }[$Matches[2]]
+            if ($job.PSObject.Properties['res']) { $job.res = $r } else { $job | Add-Member -NotePropertyName res -NotePropertyValue $r }
+        }
         if ($l -match '^\s*(\d{1,3}\.\d)%') {
             $pct = [double]$Matches[1]
             $rate = ''; $eta = ''
@@ -228,6 +245,7 @@ function Finish-Job($job, $code, $lines) {
         $job.status = 'done'; $job.percent = 100; $job.message = 'Already downloaded before'
     } elseif ($code -eq 0 -and $errs.Count -eq 0) {
         $job.status = 'done'; $job.percent = 100; $job.message = 'Saved'; $script:State.jellyfinPending = $true
+        if ($job.PSObject.Properties['res'] -and $job.res) { $job.message = "Saved · $($job.res)" }
     } else {
         $job.status = 'failed'
         $job.message = if ($errs.Count) { ($errs | Select-Object -Last 1) -replace '^ERROR:\s*', '' } else { "get_iplayer exited with code $code" }
@@ -744,13 +762,14 @@ function Get-CacheInfo {
 }
 
 function Get-Status {
-    $jobs = @($script:Jobs | Sort-Object created -Descending | Select-Object id, kind, title, status, percent, detail, message, created, started, finished, thumb, progPid)
+    $jobs = @($script:Jobs | Sort-Object created -Descending | Select-Object id, kind, title, status, percent, detail, message, created, started, finished, thumb, progPid, res)
     return [pscustomobject]@{
         cache = Get-CacheInfo; jobs = $jobs; outputDir = $OutputDir
         lastPvr = $script:State.lastPvr; nextPvr = $script:State.nextPvr
         jellyfin = [pscustomobject]@{ url = $script:State.jellyfinUrl; hasKey = [bool]$script:State.jellyfinKey }
         passwordSet = (Test-PasswordOn); version = $AppVersion
         organise = (Get-Opt 'organise' $true); organiseExisting = (Get-Opt 'organiseExisting' $false)
+        quality = $(if ($script:State['quality']) { "$($script:State['quality'])" } else { 'best' }); smallerFiles = [bool]$script:State['smallerFiles']
     }
 }
 
@@ -934,6 +953,10 @@ function Handle($ctx) {
             if ($b.outputDir -and "$($b.outputDir)" -ne $OutputDir) {
                 try { Set-OutputFolder "$($b.outputDir)" } catch { SendJson $ctx @{ error = "$_" } 400; return }
             }
+            $prefsChanged = $false
+            if ($b.quality -and $QualityPresets.Contains("$($b.quality)") -and "$($b.quality)" -ne "$($script:State['quality'])") { $script:State['quality'] = "$($b.quality)"; $prefsChanged = $true }
+            if ($null -ne $b.smallerFiles -and [bool]$b.smallerFiles -ne [bool]$script:State['smallerFiles']) { $script:State['smallerFiles'] = [bool]$b.smallerFiles; $prefsChanged = $true }
+            if ($prefsChanged) { Save-State; Set-GipPrefs }
             $runOrganise = $false
             if ($null -ne $b.organise) { $script:State['organise'] = [bool]$b.organise; $runOrganise = [bool]$b.organise }
             if ($null -ne $b.organiseExisting) {

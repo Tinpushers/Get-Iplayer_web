@@ -68,6 +68,7 @@ Phones, tablets and Macs don't need anything installed: open a browser and go to
 | Change where recordings go | ⚙ Settings → **Save recordings to** → **Browse…** |
 | Make Jellyfin pick up new recordings straight away | ⚙ Settings → paste a Jellyfin API key (Jellyfin: Dashboard → API Keys). |
 | Add a password | ⚙ Settings → **Set a new password**. Every device then needs to sign in once. |
+| Choose the video quality | ⚙ Settings → **Video quality**. *Best available* (the default) gets 1080p where iPlayer offers it, otherwise 720p, always at the highest bitrate. Each download shows the resolution it got. |
 | Control how recordings are named and filed | ⚙ Settings → **Organising recordings**. Sorting into programme/season folders is on by default; renaming recordings that were already in the folder is off unless you tick it. |
 
 ## Updating
