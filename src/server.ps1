@@ -158,7 +158,7 @@ if (CfgVal 'jellyfinUrl' '') { if (-not $script:State.jellyfinUrl) { $script:Sta
 function Set-GipPrefs {
     if (-not (Test-Path -LiteralPath $OutputDir)) { New-Item -ItemType Directory -Path $OutputDir | Out-Null }
     $r = Invoke-Gip @('--prefs-add', "--output-tv=$OutputDir", "--tv-quality=$Quality", '--subtitles', '--subdir',
-        '--subdir-format=<nameshort>', '--file-prefix=<nameshort> - <sesort> - <episodeshort>', '--whitespace', '--log-progress') 60
+        '--subdir-format=<nameshort>', '--file-prefix=<nameshort> - <sesort> - <episodeshort>', '--whitespace', '--log-progress', '--thumb', '--thumbnail-size=1280') 60
     Log "Preferences set (exit $($r.Code))"
 }
 
@@ -499,7 +499,7 @@ function Get-ShowBase([string]$folder) { return (($folder -replace '\s*\[(tvdbid
 function Repair-EpisodeNames {
     if (-not (Test-Path -LiteralPath $OutputDir)) { return 0 }
     $changed = 0
-    $mediaRx = '\.(mp4|m4a|srt|ts|mkv)$'
+    $mediaRx = '\.(mp4|m4a|srt|ts|mkv|jpg)$'
     $byBase = @{}
     foreach ($d in Get-ChildItem -LiteralPath $OutputDir -Directory -ErrorAction SilentlyContinue) {
         $base = Get-ShowBase $d.Name
@@ -510,15 +510,23 @@ function Repair-EpisodeNames {
         $dirs = $byBase[$k]
         $base = Get-ShowBase $dirs[0].Name
         $files = @()
-        foreach ($d in $dirs) { $files += @(Get-ChildItem -LiteralPath $d.FullName -File -Recurse -Depth 1 -ErrorAction SilentlyContinue | Where-Object { $_.Name -match $mediaRx }) }
+        foreach ($d in $dirs) { $files += @(Get-ChildItem -LiteralPath $d.FullName -File -Recurse -Depth 1 -ErrorAction SilentlyContinue | Where-Object { $_.Name -match $mediaRx -and $_.Name -notmatch '^(folder|poster|backdrop|fanart)\.jpg$' }) }
         if (-not $files.Count) { continue }
 
-        $parsed = foreach ($f in $files) {
-            $m = [regex]::Match($f.Name, '^(?<show>.+?) - (?<tag>[sS]\d{1,3}[eE]\d{1,4}[a-z]?|\d{12}|\d{4}-\d{2}-\d{2})? ?- (?<title>.+?)(?<ext>(\.[a-z]{2,3})?\.(mp4|m4a|srt|ts|mkv))$')
-            if ($m.Success) { [pscustomobject]@{ file = $f; tag = $m.Groups['tag'].Value; title = $m.Groups['title'].Value; ext = $m.Groups['ext'].Value } }
-        }
-        $parsed = @($parsed)
-        if (-not $parsed.Count) { continue }
+        $parsed = @(foreach ($f in $files) {
+            $m = [regex]::Match($f.Name, '^(?<show>.+?) - (?<tag>[sS]\d{1,3}[eE]\d{1,4}[a-z]?|\d{12}|\d{4}-\d{2}-\d{2})? ?- (?<title>.*?)(?<ext>(\.[a-z]{2,3})?\.(mp4|m4a|srt|ts|mkv|jpg))$')
+            $m2 = [regex]::Match($f.Name, '^(?<show>.+?) - (?<tag>[sS]\d{1,3}[eE]\d{1,4}[a-z]?)(?<ext>(\.[a-z]{2,3})?\.(mp4|m4a|srt|ts|mkv|jpg))$')
+            if ($m.Success) { $tag = $m.Groups['tag'].Value; $title = $m.Groups['title'].Value.Trim(); $ext = $m.Groups['ext'].Value }
+            elseif ($m2.Success) { $tag = $m2.Groups['tag'].Value; $title = $base; $ext = $m2.Groups['ext'].Value }   # "Show - S01E01.mp4"
+            else {
+                # anything else, e.g. "Show.mp4" or "Show - Title.mp4"
+                $em = [regex]::Match($f.Name, '(?<ext>(\.[a-z]{2,3})?\.(mp4|m4a|srt|ts|mkv|jpg))$')
+                $ext = $em.Groups['ext'].Value; $title = $f.Name.Substring(0, $f.Name.Length - $ext.Length).Trim(); $tag = ''
+                if ($title.StartsWith("$base - ")) { $title = $title.Substring($base.Length + 3).Trim() }
+            }
+            if (-not $title -or $title -eq $base) { $title = $base }
+            [pscustomobject]@{ file = $f; tag = $tag; title = $title; ext = $ext; key = "$tag|$title" }
+        })
 
         # only trust TVmaze if it's clearly the same programme: same name, or at least one episode title matches
         $tv = Get-TvmazeShow $base
@@ -534,16 +542,34 @@ function Repair-EpisodeNames {
         }
         $showDir = Join-Path $OutputDir (Get-SafeFileName $showFolder)
 
-        foreach ($p in $parsed) {
+        # work out SxxEyy for each distinct episode (an episode can have .mp4 + .srt + .jpg)
+        $episodes = @($parsed | Group-Object key)
+        $plan = @{}
+        $unnumbered = @()
+        $usedSpecials = @($episodes | ForEach-Object { $_.Group[0].tag } | Where-Object { $_ -match '^[sS]00[eE](\d+)' } | ForEach-Object { [int]($_ -replace '^[sS]00[eE](\d+).*$', '$1') })
+        foreach ($g in $episodes) {
+            $p = $g.Group[0]
             $hit = Find-TvEpisode $tv $p.title
-            if ($hit) { $season = $hit.season; $tag = 'S{0:00}E{1:00}' -f $hit.season, $hit.number }
-            elseif ($p.tag -match '^[sS](\d+)[eE](\d+)(.*)$') { $season = [int]$Matches[1]; $tag = 'S{0:00}E{1:00}{2}' -f [int]$Matches[1], [int]$Matches[2], $Matches[3] }
-            else {
-                $season = 0
-                $tag = if ($p.tag -match '^\d{12}$') { '{0}-{1}-{2}' -f $p.tag.Substring(0, 4), $p.tag.Substring(4, 2), $p.tag.Substring(6, 2) } else { $p.tag }
+            if ($hit) { $plan[$g.Name] = @{ season = $hit.season; tag = ('S{0:00}E{1:00}' -f $hit.season, $hit.number) } }
+            elseif ($p.tag -match '^[sS](\d+)[eE](\d+)(.*)$') { $plan[$g.Name] = @{ season = [int]$Matches[1]; tag = ('S{0:00}E{1:00}{2}' -f [int]$Matches[1], [int]$Matches[2], $Matches[3]) } }
+            else { $unnumbered += $g }
+        }
+        if ($unnumbered.Count -eq 1 -and $episodes.Count -eq 1) {
+            # a one-off programme: show it as a normal single episode rather than "Season Unknown"
+            $plan[$unnumbered[0].Name] = @{ season = 1; tag = 'S01E01' }
+        } else {
+            $taken = @($usedSpecials) + @($plan.Values | Where-Object { $_.season -eq 0 } | ForEach-Object { [int]($_.tag -replace '^S00E(\d+).*$', '$1') })
+            $next = 0; if ($taken.Count) { $next = ($taken | Measure-Object -Maximum).Maximum }
+            foreach ($g in ($unnumbered | Sort-Object { $_.Group[0].tag })) {
+                $next++
+                $plan[$g.Name] = @{ season = 0; tag = ('S00E{0:00}' -f $next) }
             }
-            $dir = Join-Path $showDir ('Season {0:00}' -f $season)
-            $name = if ($tag) { "$base - $tag - $($p.title)" } else { "$base - $($p.title)" }
+        }
+
+        foreach ($p in $parsed) {
+            $pl = $plan[$p.key]
+            $dir = Join-Path $showDir ('Season {0:00}' -f $pl.season)
+            $name = if ($p.title -eq $base) { "$base - $($pl.tag)" } else { "$base - $($pl.tag) - $($p.title)" }
             $dest = Join-Path $dir ((Get-SafeFileName $name) + $p.ext)
             if ($dest -eq $p.file.FullName) { continue }
             if (Test-Path -LiteralPath $dest) { continue }
@@ -551,6 +577,19 @@ function Repair-EpisodeNames {
             if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
             try { Move-Item -LiteralPath $p.file.FullName -Destination $dest; $changed++ } catch { Log "Could not move $($p.file.Name): $_" }
         }
+
+        # programmes media servers can't look up online: use the iPlayer picture as poster/background
+        if (-not $tv -and (Test-Path -LiteralPath $showDir) -and -not (Test-Path -LiteralPath (Join-Path $showDir 'folder.jpg'))) {
+            $pic = Get-ChildItem -LiteralPath $showDir -Filter *.jpg -Recurse -Depth 1 -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch '^(folder|poster|backdrop|fanart)\.jpg$' } | Sort-Object Name | Select-Object -First 1
+            if ($pic) {
+                try {
+                    Copy-Item -LiteralPath $pic.FullName -Destination (Join-Path $showDir 'folder.jpg')
+                    Copy-Item -LiteralPath $pic.FullName -Destination (Join-Path $showDir 'backdrop.jpg')
+                    $changed++
+                } catch {}
+            }
+        }
+
         # tidy up folders left empty (old "Specials", old un-tagged show folder)
         foreach ($d in $dirs) {
             foreach ($sub in @(Get-ChildItem -LiteralPath $d.FullName -Directory -ErrorAction SilentlyContinue)) {

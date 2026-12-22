@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1
+- One-off programmes (a single recording with no series/episode number and no TV-listings match) are saved as `Season 01\Show - S01E01`, so Jellyfin no longer shows them under "Season Unknown".
+- Unnumbered extras go in `Season 00` with proper S00Exx numbers, after any specials TVmaze already knows about.
+- The iPlayer picture is now saved with each recording (used as the episode image), and for programmes media servers can't look up online it's also used as the programme's poster and background.
+
 ## 1.0.0
 First public release.
 - Search recent programmes and the whole iPlayer catalogue (box sets and older series).
