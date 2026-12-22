@@ -9,4 +9,4 @@ First public release.
 - Choose the recordings folder in Settings; optional Jellyfin rescan; optional password.
 - Windows installer with "Full install" and "App only" options.
 - Downloads interrupted by a restart resume automatically.
-- Episodes are checked against TVmaze listings by title and renamed to the right series/episode number. Specials, which iPlayer often numbers as a normal episode (e.g. a Christmas special as "Series 2, Episode 1"), are saved as `Specials\Show - S00E01 - Title`, the Series 00 numbering Jellyfin, Plex and Emby expect. Earlier recordings are fixed automatically.
+- Recordings are organised as `Show (Year) [tvdbid-N]\Season NN\Show - SxxEyy - Title.mp4`, so Jellyfin, Plex and Emby identify them reliably. Episode numbers come from TVmaze listings (matched by title), and specials, which iPlayer often numbers as ordinary episodes, go in `Season 00`. Earlier recordings are reorganised automatically.

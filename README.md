@@ -17,7 +17,13 @@ Search BBC iPlayer, download episodes or whole box sets, and follow series so ne
 - **Download** a single episode, **a whole series**, or **every episode** of a programme with one click.
 - **Follow a programme** and new episodes are downloaded automatically (it checks every 4 hours).
 - **See what's going on**: a download bar on every page and a Downloads view with overall progress, speed, time left and a tile for every episode.
-- **Works with Jellyfin and Plex**: recordings are saved one folder per programme with names like `Show - s01e02 - Title.mp4`, plus subtitles. Episode numbers are checked against [TVmaze](https://www.tvmaze.com/) TV listings, and specials are saved as Series 00 in a `Specials` folder, so your media server files them correctly (iPlayer often numbers specials as ordinary episodes). It can tell Jellyfin to rescan when something new arrives.
+- **Works with Jellyfin, Plex and Emby**: recordings are organised the way media servers expect, with the programme's TVDB ID in the folder name so it's always identified correctly:
+  ```
+  Jonathan Creek (1997) [tvdbid-75033]\
+      Season 01\Jonathan Creek - S01E01 - The Wrestler's Tomb.mp4   (+ .srt subtitles)
+      Season 00\Jonathan Creek - S00E01 - The Black Canary.mp4      (specials)
+  ```
+  Episode numbers and IDs come from [TVmaze](https://www.tvmaze.com/) TV listings, so specials (which iPlayer often numbers as ordinary episodes) end up in Season 00. It can tell Jellyfin to rescan when something new arrives.
 - **Runs in the background** on the PC that does the recording, starting with Windows. Use it from that PC, from any other PC in the house, or from your phone's browser.
 - **Optional password** if other people share your network.
 

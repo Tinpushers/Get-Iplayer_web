@@ -452,12 +452,13 @@ function Get-NormTitle([string]$t) {
     $t = ($t -replace '^\s*(the|a|an)\s+', '').Trim()
     return ($t -replace '\s+', ' ')
 }
-function Get-TvmazeEpisodes([string]$show) {
+# Look a programme up on TVmaze: its ids/year plus an episode map keyed by normalised title.
+function Get-TvmazeShow([string]$show) {
     if (-not (CfgVal 'tvmaze' $true)) { return $null }
     $key = $show.ToLowerInvariant()
     $c = $script:TvmazeCache[$key]
-    if ($c -and ((Get-Date) - $c.when).TotalHours -lt 24) { return $c.map }
-    $map = $null
+    if ($c -and ((Get-Date) - $c.when).TotalHours -lt 24) { return $c.info }
+    $info = $null
     try {
         $sh = Invoke-RestMethod -Uri ('https://api.tvmaze.com/singlesearch/shows?q=' + [uri]::EscapeDataString($show)) -TimeoutSec 15
         $eps = @(Invoke-RestMethod -Uri "https://api.tvmaze.com/shows/$($sh.id)/episodes?specials=1" -TimeoutSec 20)
@@ -466,53 +467,99 @@ function Get-TvmazeEpisodes([string]$show) {
         foreach ($e in ($eps | Sort-Object { "$($_.airdate)" }, { [int]$_.season }, { [int]("0$($_.number)") })) {
             if ($null -eq $e.number -or $e.type -like '*special*') { $sp++; $season = 0; $num = $sp } else { $season = [int]$e.season; $num = [int]$e.number }
             $n = Get-NormTitle $e.name
-            if ($n -and -not $map.ContainsKey($n)) { $map[$n] = [pscustomobject]@{ season = $season; number = $num; name = $e.name } }
+            if (-not $n) { continue }
+            if ($map.ContainsKey($n)) { $map[$n] = $null }       # title used more than once: can't tell them apart
+            else { $map[$n] = [pscustomobject]@{ season = $season; number = $num; name = $e.name } }
         }
-        Log "TVmaze: '$show' matched '$($sh.name)' ($($map.Count) episodes)"
+        $year = if ("$($sh.premiered)" -match '^(\d{4})') { $Matches[1] } else { '' }
+        $tvdb = $null; $imdb = $null
+        if ($sh.externals) { $tvdb = $sh.externals.thetvdb; $imdb = $sh.externals.imdb }
+        $info = [pscustomobject]@{ name = $sh.name; year = $year; tvdb = $tvdb; imdb = $imdb; map = $map }
+        Log "TVmaze: '$show' -> '$($sh.name)' ($year) tvdb=$tvdb imdb=$imdb, $($map.Count) episodes"
     } catch { Log "TVmaze lookup failed for '$show': $($_.Exception.Message)" }
-    $script:TvmazeCache[$key] = @{ when = (Get-Date); map = $map }
-    return $map
+    $script:TvmazeCache[$key] = @{ when = (Get-Date); info = $info }
+    return $info
 }
-function Get-SafeFileName([string]$s) { return (($s -replace '[\\/:*?"<>|]', '') -replace '\s+', ' ').Trim() }
+function Get-SafeFileName([string]$s) { return (($s -replace '[\\/:*?"<>|]', '') -replace '\s+', ' ').Trim().TrimEnd('.') }
+function Find-TvEpisode($tv, [string]$title) {
+    if (-not $tv) { return $null }
+    $n = Get-NormTitle $title
+    if (-not $n -or $n -match '^(episode|part|chapter|show|programme|edition|day|week)?\s*\d+$' -or $n -match '^(episode|part)\s+\w+$') { return $null }
+    return $tv.map[$n]
+}
 
+# "Jonathan Creek (1997) [tvdbid-75033]" -> base "Jonathan Creek"
+function Get-ShowBase([string]$folder) { return (($folder -replace '\s*\[(tvdbid|tmdbid|imdbid)-[^\]]+\]\s*', '' -replace '\s*\(\d{4}\)\s*$', '').Trim()) }
+
+# ---- Organise recordings the way Jellyfin/Plex/Emby expect:
+# ----   Show (Year) [tvdbid-N]\Season 02\Show - S02E01 - Title.mp4
+# ----   Show (Year) [tvdbid-N]\Season 00\Show - S00E01 - Special.mp4
+# ---- Episode numbers come from TVmaze (matched by title), because iPlayer often numbers specials as
+# ---- ordinary episodes. Files TVmaze can't match keep iPlayer's number (or go to Season 00 if they have none).
 function Repair-EpisodeNames {
     if (-not (Test-Path -LiteralPath $OutputDir)) { return 0 }
     $changed = 0
-    foreach ($show in Get-ChildItem -LiteralPath $OutputDir -Directory -ErrorAction SilentlyContinue) {
-        $files = @(Get-ChildItem -LiteralPath $show.FullName -File -ErrorAction SilentlyContinue)
-        $spDir = Join-Path $show.FullName 'Specials'
-        if (Test-Path -LiteralPath $spDir) { $files += @(Get-ChildItem -LiteralPath $spDir -File -ErrorAction SilentlyContinue) }
-        $files = @($files | Where-Object { $_.Name -match '\.(mp4|m4a|srt|ts|mkv)$' })
+    $mediaRx = '\.(mp4|m4a|srt|ts|mkv)$'
+    $byBase = @{}
+    foreach ($d in Get-ChildItem -LiteralPath $OutputDir -Directory -ErrorAction SilentlyContinue) {
+        $base = Get-ShowBase $d.Name
+        if (-not $byBase.ContainsKey($base.ToLowerInvariant())) { $byBase[$base.ToLowerInvariant()] = @() }
+        $byBase[$base.ToLowerInvariant()] += $d
+    }
+    foreach ($k in $byBase.Keys) {
+        $dirs = $byBase[$k]
+        $base = Get-ShowBase $dirs[0].Name
+        $files = @()
+        foreach ($d in $dirs) { $files += @(Get-ChildItem -LiteralPath $d.FullName -File -Recurse -Depth 1 -ErrorAction SilentlyContinue | Where-Object { $_.Name -match $mediaRx }) }
         if (-not $files.Count) { continue }
-        $map = $null; $looked = $false
-        foreach ($f in $files) {
+
+        $parsed = foreach ($f in $files) {
             $m = [regex]::Match($f.Name, '^(?<show>.+?) - (?<tag>[sS]\d{1,3}[eE]\d{1,4}[a-z]?|\d{12}|\d{4}-\d{2}-\d{2})? ?- (?<title>.+?)(?<ext>(\.[a-z]{2,3})?\.(mp4|m4a|srt|ts|mkv))$')
-            if (-not $m.Success) { continue }
-            $showName = $m.Groups['show'].Value; $tag = $m.Groups['tag'].Value; $title = $m.Groups['title'].Value; $ext = $m.Groups['ext'].Value
-            if (-not $looked) { $map = Get-TvmazeEpisodes $show.Name; $looked = $true }
-            $hit = $null
-            if ($map) { $hit = $map[(Get-NormTitle $title)] }
-            if ($hit) {
-                $se = 'S{0:00}E{1:00}' -f $hit.season, $hit.number
-                $dir = if ($hit.season -eq 0) { $spDir } else { $show.FullName }
-                $newName = Get-SafeFileName "$showName - $se - $title"
-                $newName += $ext
-            } elseif ($tag -match '^[sS]\d') {
-                continue                                   # numbered by iPlayer, nothing better known
-            } else {
-                $date = ''
-                if ($tag -match '^\d{12}$') { $date = '{0}-{1}-{2}' -f $tag.Substring(0, 4), $tag.Substring(4, 2), $tag.Substring(6, 2) } elseif ($tag) { $date = $tag }
-                $dir = $spDir
-                $newName = (Get-SafeFileName $(if ($date) { "$showName - $date - $title" } else { "$showName - $title" })) + $ext
+            if ($m.Success) { [pscustomobject]@{ file = $f; tag = $m.Groups['tag'].Value; title = $m.Groups['title'].Value; ext = $m.Groups['ext'].Value } }
+        }
+        $parsed = @($parsed)
+        if (-not $parsed.Count) { continue }
+
+        # only trust TVmaze if it's clearly the same programme: same name, or at least one episode title matches
+        $tv = Get-TvmazeShow $base
+        if ($tv) {
+            $hits = @($parsed | Where-Object { Find-TvEpisode $tv $_.title }).Count
+            if ($hits -eq 0 -and (Get-NormTitle $tv.name) -ne (Get-NormTitle $base)) { Log "TVmaze result '$($tv.name)' doesn't look like '$base'; not using it"; $tv = $null }
+        }
+
+        $showFolder = $base
+        if ($tv) {
+            if ($tv.year) { $showFolder += " ($($tv.year))" }
+            if ($tv.tvdb) { $showFolder += " [tvdbid-$($tv.tvdb)]" } elseif ($tv.imdb) { $showFolder += " [imdbid-$($tv.imdb)]" }
+        }
+        $showDir = Join-Path $OutputDir (Get-SafeFileName $showFolder)
+
+        foreach ($p in $parsed) {
+            $hit = Find-TvEpisode $tv $p.title
+            if ($hit) { $season = $hit.season; $tag = 'S{0:00}E{1:00}' -f $hit.season, $hit.number }
+            elseif ($p.tag -match '^[sS](\d+)[eE](\d+)(.*)$') { $season = [int]$Matches[1]; $tag = 'S{0:00}E{1:00}{2}' -f [int]$Matches[1], [int]$Matches[2], $Matches[3] }
+            else {
+                $season = 0
+                $tag = if ($p.tag -match '^\d{12}$') { '{0}-{1}-{2}' -f $p.tag.Substring(0, 4), $p.tag.Substring(4, 2), $p.tag.Substring(6, 2) } else { $p.tag }
             }
-            $dest = Join-Path $dir $newName
-            if ($dest -eq $f.FullName -or (Test-Path -LiteralPath $dest)) { continue }
-            try { $fs = [IO.File]::Open($f.FullName, 'Open', 'ReadWrite', 'None'); $fs.Close() } catch { continue }   # still being written
-            if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir | Out-Null }
-            try { Move-Item -LiteralPath $f.FullName -Destination $dest; $changed++ } catch { Log "Could not rename $($f.Name): $_" }
+            $dir = Join-Path $showDir ('Season {0:00}' -f $season)
+            $name = if ($tag) { "$base - $tag - $($p.title)" } else { "$base - $($p.title)" }
+            $dest = Join-Path $dir ((Get-SafeFileName $name) + $p.ext)
+            if ($dest -eq $p.file.FullName) { continue }
+            if (Test-Path -LiteralPath $dest) { continue }
+            try { $fs = [IO.File]::Open($p.file.FullName, 'Open', 'ReadWrite', 'None'); $fs.Close() } catch { continue }   # still being written
+            if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+            try { Move-Item -LiteralPath $p.file.FullName -Destination $dest; $changed++ } catch { Log "Could not move $($p.file.Name): $_" }
+        }
+        # tidy up folders left empty (old "Specials", old un-tagged show folder)
+        foreach ($d in $dirs) {
+            foreach ($sub in @(Get-ChildItem -LiteralPath $d.FullName -Directory -ErrorAction SilentlyContinue)) {
+                if (-not (Get-ChildItem -LiteralPath $sub.FullName -Force -ErrorAction SilentlyContinue)) { Remove-Item -LiteralPath $sub.FullName -ErrorAction SilentlyContinue }
+            }
+            if ($d.FullName -ne $showDir -and -not (Get-ChildItem -LiteralPath $d.FullName -Force -ErrorAction SilentlyContinue)) { Remove-Item -LiteralPath $d.FullName -ErrorAction SilentlyContinue }
         }
     }
-    if ($changed) { Log "Renamed $changed file(s) to match TV listings"; $script:State.jellyfinPending = $true }
+    if ($changed) { Log "Organised $changed file(s) into show/season folders"; $script:State.jellyfinPending = $true }
     return $changed
 }
 
@@ -521,7 +568,7 @@ function Get-Recent {
     $files = Get-ChildItem -LiteralPath $OutputDir -Recurse -File -Include *.mp4, *.m4a -ErrorAction SilentlyContinue |
         Sort-Object LastWriteTime -Descending | Select-Object -First 40
     return @($files | ForEach-Object {
-        [pscustomobject]@{ name = $_.BaseName; folder = $(if ($_.Directory.Name -eq 'Specials') { "$($_.Directory.Parent.Name) · Specials" } else { $_.Directory.Name }); sizeMB = [math]::Round($_.Length / 1MB); when = $_.LastWriteTime.ToString('o') }
+        [pscustomobject]@{ name = $_.BaseName; folder = $(if ($_.Directory.Name -match '^(Season \d+|Specials)$') { "$(Get-ShowBase $_.Directory.Parent.Name) · $($_.Directory.Name)" } else { Get-ShowBase $_.Directory.Name }); sizeMB = [math]::Round($_.Length / 1MB); when = $_.LastWriteTime.ToString('o') }
     })
 }
 
