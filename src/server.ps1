@@ -453,6 +453,28 @@ function Get-NormTitle([string]$t) {
     return ($t -replace '\s+', ' ')
 }
 # Look a programme up on TVmaze: its ids/year plus an episode map keyed by normalised title.
+function ConvertTo-TvInfo($sh) {
+    $ck = "id:$($sh.id)"
+    $c = $script:TvmazeCache[$ck]
+    if ($c -and ((Get-Date) - $c.when).TotalHours -lt 24) { return $c.info }
+    $eps = @(Invoke-RestMethod -Uri "https://api.tvmaze.com/shows/$($sh.id)/episodes?specials=1" -TimeoutSec 20)
+    $map = @{}
+    $sp = 0
+    foreach ($e in ($eps | Sort-Object { "$($_.airdate)" }, { [int]$_.season }, { [int]("0$($_.number)") })) {
+        if ($null -eq $e.number -or $e.type -like '*special*') { $sp++; $season = 0; $num = $sp } else { $season = [int]$e.season; $num = [int]$e.number }
+        $n = Get-NormTitle $e.name
+        if (-not $n) { continue }
+        if ($map.ContainsKey($n)) { $map[$n] = $null }       # title used more than once: can't tell them apart
+        else { $map[$n] = [pscustomobject]@{ season = $season; number = $num; name = $e.name } }
+    }
+    $year = if ("$($sh.premiered)" -match '^(\d{4})') { $Matches[1] } else { '' }
+    $tvdb = $null; $imdb = $null
+    if ($sh.externals) { $tvdb = $sh.externals.thetvdb; $imdb = $sh.externals.imdb }
+    $info = [pscustomobject]@{ name = $sh.name; year = $year; tvdb = $tvdb; imdb = $imdb; map = $map }
+    $script:TvmazeCache[$ck] = @{ when = (Get-Date); info = $info }
+    return $info
+}
+
 function Get-TvmazeShow([string]$show) {
     if (-not (CfgVal 'tvmaze' $true)) { return $null }
     $key = $show.ToLowerInvariant()
@@ -461,24 +483,42 @@ function Get-TvmazeShow([string]$show) {
     $info = $null
     try {
         $sh = Invoke-RestMethod -Uri ('https://api.tvmaze.com/singlesearch/shows?q=' + [uri]::EscapeDataString($show)) -TimeoutSec 15
-        $eps = @(Invoke-RestMethod -Uri "https://api.tvmaze.com/shows/$($sh.id)/episodes?specials=1" -TimeoutSec 20)
-        $map = @{}
-        $sp = 0
-        foreach ($e in ($eps | Sort-Object { "$($_.airdate)" }, { [int]$_.season }, { [int]("0$($_.number)") })) {
-            if ($null -eq $e.number -or $e.type -like '*special*') { $sp++; $season = 0; $num = $sp } else { $season = [int]$e.season; $num = [int]$e.number }
-            $n = Get-NormTitle $e.name
-            if (-not $n) { continue }
-            if ($map.ContainsKey($n)) { $map[$n] = $null }       # title used more than once: can't tell them apart
-            else { $map[$n] = [pscustomobject]@{ season = $season; number = $num; name = $e.name } }
-        }
-        $year = if ("$($sh.premiered)" -match '^(\d{4})') { $Matches[1] } else { '' }
-        $tvdb = $null; $imdb = $null
-        if ($sh.externals) { $tvdb = $sh.externals.thetvdb; $imdb = $sh.externals.imdb }
-        $info = [pscustomobject]@{ name = $sh.name; year = $year; tvdb = $tvdb; imdb = $imdb; map = $map }
-        Log "TVmaze: '$show' -> '$($sh.name)' ($year) tvdb=$tvdb imdb=$imdb, $($map.Count) episodes"
+        $info = ConvertTo-TvInfo $sh
+        Log "TVmaze: '$show' -> '$($info.name)' ($($info.year)) tvdb=$($info.tvdb) imdb=$($info.imdb), $($info.map.Count) episodes"
     } catch { Log "TVmaze lookup failed for '$show': $($_.Exception.Message)" }
     $script:TvmazeCache[$key] = @{ when = (Get-Date); info = $info }
     return $info
+}
+
+# iPlayer often lists a special as a programme of its own ("Smith and Jones: The Homemade Xmas Video"),
+# while the TV listings have it as a special of the parent series ("Alas Smith and Jones").
+# Try the start of the name as the series and the rest (or the episode titles) as the episode.
+function Find-ParentShow([string]$name, [string[]]$titles) {
+    if (-not (CfgVal 'tvmaze' $true)) { return $null }
+    $key = 'parent:' + $name.ToLowerInvariant()
+    $c = $script:TvmazeCache[$key]
+    if ($c -and ((Get-Date) - $c.when).TotalHours -lt 24) { return $c.info }
+    $found = $null
+    $words = @($name -split '\s+' | Where-Object { $_ })
+    $tried = 0
+    for ($n = $words.Count - 1; $n -ge 1 -and -not $found -and $tried -lt 4; $n--) {
+        $prefix = ($words[0..($n - 1)] -join ' ')
+        $rest = ($words[$n..($words.Count - 1)] -join ' ')
+        if ((Get-NormTitle $prefix).Length -lt 3) { break }
+        $tried++
+        try { $results = @(Invoke-RestMethod -Uri ('https://api.tvmaze.com/search/shows?q=' + [uri]::EscapeDataString($prefix)) -TimeoutSec 15) } catch { continue }
+        foreach ($r in ($results | Select-Object -First 4)) {
+            try { $info = ConvertTo-TvInfo $r.show } catch { continue }
+            foreach ($t in @($rest) + @($titles | Where-Object { $_ -and $_ -ne $name })) {
+                $hit = Find-TvEpisode $info $t
+                if ($hit) { $found = [pscustomobject]@{ info = $info; episodeTitle = $t; hit = $hit }; break }
+            }
+            if ($found) { break }
+        }
+    }
+    if ($found) { Log "TVmaze: '$name' is '$($found.hit.name)' from '$($found.info.name)' ($($found.info.year)) tvdb=$($found.info.tvdb)" }
+    $script:TvmazeCache[$key] = @{ when = (Get-Date); info = $found }
+    return $found
 }
 function Get-SafeFileName([string]$s) { return (($s -replace '[\\/:*?"<>|]', '') -replace '\s+', ' ').Trim().TrimEnd('.') }
 function Find-TvEpisode($tv, [string]$title) {
@@ -533,6 +573,15 @@ function Repair-EpisodeNames {
         if ($tv) {
             $hits = @($parsed | Where-Object { Find-TvEpisode $tv $_.title }).Count
             if ($hits -eq 0 -and (Get-NormTitle $tv.name) -ne (Get-NormTitle $base)) { Log "TVmaze result '$($tv.name)' doesn't look like '$base'; not using it"; $tv = $null }
+        }
+        if (-not $tv -and @($parsed | Group-Object key).Count -eq 1) {
+            # a one-off with no listing of its own: it may really be a special of another series
+            $parent = Find-ParentShow $base @($parsed[0].title)
+            if ($parent) {
+                $tv = $parent.info
+                foreach ($p in $parsed) { $p.title = $parent.episodeTitle; $p.key = "|$($p.title)" }
+                $base = Get-SafeFileName $tv.name
+            }
         }
 
         $showFolder = $base
